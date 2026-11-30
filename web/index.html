@@ -12,46 +12,54 @@
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;1,500&display=swap" rel="stylesheet">
 <style>
 /* VOICE occasion, hushed and elegant
-   IDEA a crystal flute on a candlelit reception table
-   PICTURE the flute itself, filling the screen, liquid live
+   IDEA a crystal stemless flute on a candlelit reception table
+   PICTURE the glass itself, filling the screen, liquid live
    COLOUR warm black ground, champagne gold, candle cream
    TYPE Cormorant Garamond, italic for the drink name
-   LAYOUT glass centred, name and hint under it on every size */
+   LAYOUT glass centred and large, name and hint under it on every size */
 :root{color-scheme:dark;--bg:#0c0a09;--ink:#efe3c8;--soft:#a8987a}
 html,body{height:100%;margin:0;background:var(--bg);color:var(--ink);overflow:hidden}
 body{font-family:'Cormorant Garamond',Georgia,serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 #c{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block;cursor:grab}
 #c:active{cursor:grabbing}
-.cap{position:fixed;left:0;right:0;bottom:calc(env(safe-area-inset-bottom,0px) + 24px);text-align:center;pointer-events:none;padding:0 16px}
-.name{font-size:32px;font-style:italic;line-height:1.1;letter-spacing:-.01em}
+.cap{position:fixed;left:0;right:0;bottom:calc(env(safe-area-inset-bottom,0px) + 20px);text-align:center;pointer-events:none;padding:0 16px}
+.name{font-size:30px;font-style:italic;line-height:1.1;letter-spacing:-.01em}
 .hint{font-size:16px;color:var(--soft);margin-top:4px}
-#go{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 104px);transform:translateX(-50%);font:inherit;font-size:21px;color:var(--ink);background:rgba(216,180,90,.12);border:1px solid rgba(216,180,90,.6);border-radius:999px;padding:10px 30px;min-height:48px;cursor:pointer;white-space:nowrap}
+#go{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 96px);transform:translateX(-50%);font:inherit;font-size:21px;color:var(--ink);background:rgba(20,16,12,.72);border:1px solid rgba(216,180,90,.6);border-radius:999px;padding:10px 30px;min-height:48px;cursor:pointer;white-space:nowrap}
 #go:active{background:rgba(216,180,90,.28)}
 </style>
-<canvas id="c" aria-label="A champagne flute whose liquid moves as you tilt"></canvas>
+<canvas id="c" aria-label="A champagne glass whose liquid moves as you tilt"></canvas>
 <button id="go" hidden>Raise your glass</button>
-<div class="cap"><div class="name">Champagne</div><div class="hint" id="hint">Tilt your phone</div></div>
+<div class="cap"><div class="name">Champagne</div><div class="hint" id="hint">Tilt to swirl, tip to sip</div></div>
 <script>
 {
 const cv=document.getElementById('c'),ctx=cv.getContext('2d'),hint=document.getElementById('hint'),go=document.getElementById('go');
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 let W=0,H=0,dpr=1,G=null;
-const M=90,N=40,h=new Float32Array(N),hv=new Float32Array(N),B=[],beads=[];
-for(let i=0;i<34;i++)beads.push({f:Math.random(),r:0.5+Math.random()*1.3,o:Math.random()*2.2});
+const N=48,h=new Float32Array(N),hv=new Float32Array(N),B=[],beads=[];
+for(let i=0;i<40;i++)beads.push({f:Math.random(),r:0.6+Math.random()*1.4,o:Math.random()*2.5});
 
-// Flute bowl half-width at depth t (0 = rim, 1 = bottom), in units of bowl height
-function wf(t){return 0.15*Math.pow(Math.max(0,1-Math.pow(t,3.2)),0.7)*(1-0.12*Math.pow(1-t,6));}
+// Stemless flute: slightly narrower at the rim, a soft rounded flat bottom. Units of glass height.
+const R0=0.06,WT=0.012,PB=0.07;
+function wp(t){return 0.158+0.034*Math.sin(Math.PI*0.5*Math.min(Math.max(t,0),1));}
+function wIn(t){if(t<=1-R0)return wp(t);const u=t-(1-R0);return wp(1-R0)-R0+Math.sqrt(Math.max(0,R0*R0-u*u));}
 
 function layout(){
   dpr=Math.min(window.devicePixelRatio||1,2.5);
   W=Math.round(cv.clientWidth*dpr);H=Math.round(cv.clientHeight*dpr);cv.width=W;cv.height=H;
-  const top=H*0.06,room=H-top-170*dpr,bh=Math.max(60,Math.min(room/1.8,W*1.5));
-  const poly=[];
-  for(let i=0;i<=M;i++){const t=i/M;poly.push([wf(t)*bh,-bh*0.5+t*bh]);}
-  for(let i=M-1;i>0;i--){const t=i/M;poly.push([-wf(t)*bh,-bh*0.5+t*bh]);}
-  G={bh,ox:W/2,oy:top+bh*0.5,poly,stemLen:bh*0.72,baseW:bh*0.27};
-  G.area=area(clip(0,-1,0.28*bh)); // filled to 22% below the rim when upright
-  B.length=0;for(let i=0;i<70;i++){const b=spawn({});b.y-=Math.random()*bh*0.6;B.push(b);}
+  const top=Math.max(H*0.05,28*dpr),room=H-top-140*dpr;
+  const bh=Math.max(80,Math.min(room/(1+PB+0.02),W*0.84/(2*(wp(1)+WT))));
+  const right=[];
+  for(let i=0;i<=80;i++){const t=(1-R0)*i/80;right.push([wp(t),t]);}
+  const cx=wp(1-R0)-R0;
+  for(let i=1;i<=14;i++){const a=(Math.PI/2)*i/14;right.push([cx+R0*Math.cos(a),1-R0+R0*Math.sin(a)]);}
+  const half=right.map(([x,t])=>[x*bh,(t-0.5)*bh]);
+  const poly=half.concat(half.slice().reverse().map(([x,y])=>[-x,y]));
+  const used=bh*(1+PB);
+  G={bh,ox:W/2,oy:top+(room-used)/2+bh*0.5,poly,half};
+  G.full=area(clip(0,-1,0.22*bh)); // filled to 28% below the rim when upright
+  if(G.vol==null||G.vol>G.full)G.vol=G.full;
+  B.length=0;for(let i=0;i<110;i++){const b=spawn({});b.y-=Math.random()*bh*0.7;B.push(b);}
 }
 
 function clip(nx,ny,d){const out=[],P=G.poly,L=P.length;
@@ -60,10 +68,10 @@ function clip(nx,ny,d){const out=[],P=G.poly,L=P.length;
     if((da<=0)!==(db<=0)){const k=da/(da-db);out.push([a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k]);}}
   return out;}
 function area(p){let s=0;for(let i=0,L=p.length;i<L;i++){const a=p[i],b=p[(i+1)%L];s+=a[0]*b[1]-b[0]*a[1];}return Math.abs(s)/2;}
-// Find the surface height that keeps the same amount of liquid at this angle
-function solveD(nx,ny){let lo=Infinity,hi=-Infinity;
+// Surface height that holds exactly the current amount of champagne at this angle
+function solveD(nx,ny,vol){let lo=Infinity,hi=-Infinity;
   for(const p of G.poly){const v=p[0]*nx+p[1]*ny;if(v<lo)lo=v;if(v>hi)hi=v;}
-  for(let k=0;k<24;k++){const m=(lo+hi)/2;if(area(clip(nx,ny,m))<G.area)lo=m;else hi=m;}
+  for(let k=0;k<26;k++){const m=(lo+hi)/2;if(area(clip(nx,ny,m))<vol)lo=m;else hi=m;}
   return (lo+hi)/2;}
 function chord(nx,ny,d){let a=Infinity,b=-Infinity;const P=G.poly,L=P.length,Tx=-ny,Ty=nx;
   for(let i=0;i<L;i++){const p=P[i],q=P[(i+1)%L],dp=p[0]*nx+p[1]*ny-d,dq=q[0]*nx+q[1]*ny-d;
@@ -75,136 +83,163 @@ function inside(x,y){let c=false;const P=G.poly;
   return c;}
 
 function spawn(b){const bh=G.bh;
-  if(Math.random()<0.7){b.x=(Math.random()-0.5)*bh*0.014;b.y=bh*0.5-bh*(0.07+Math.random()*0.03);}
-  else{const t=0.35+Math.random()*0.5,sd=Math.random()<0.5?-1:1;b.x=sd*(wf(t)*bh-3*dpr);b.y=-bh*0.5+t*bh;}
-  b.r=(0.5+Math.random()*0.7)*dpr;b.v=bh*(0.04+Math.random()*0.04);b.ph=Math.random()*6.28;b.w=0.6+Math.random()*1.2;
+  if(Math.random()<0.65){b.x=(Math.random()-0.5)*bh*0.03;b.y=bh*0.5-bh*(0.02+Math.random()*0.02);}
+  else{const t=0.3+Math.random()*0.6,sd=Math.random()<0.5?-1:1;b.x=sd*(wIn(t)*bh-3*dpr);b.y=(t-0.5)*bh;}
+  b.r=(0.6+Math.random()*0.8)*dpr;b.v=bh*(0.04+Math.random()*0.04);b.ph=Math.random()*6.28;b.w=0.6+Math.random()*1.2;
   return b;}
 
-// ---- input: real tilt on phones, drag to tip the glass elsewhere
-let sensor=false,tgx=0,tgy=1,lin=[0,0],dragging=false,touched=false,mAng=0,startX=0,startAng=0;
+// ---- input. Gravity comes from the accelerometer (works at any angle, and shaking counts).
+// Orientation angles are only a fallback and a way to learn the accelerometer's sign on this phone.
+let sensor=false,accSrc=false,accSign=0,oriG=null,tgx=0,tgy=1,firstMot=0;
+let dragging=false,touched=false,mAng=0,startX=0,startAng=0;
 function scr(x,y){const a=((screen.orientation&&screen.orientation.angle)||window.orientation||0)*Math.PI/180;
   return [x*Math.cos(a)+y*Math.sin(a),-x*Math.sin(a)+y*Math.cos(a)];}
 function onOri(e){if(e.beta==null||e.gamma==null)return;
-  if(!sensor){sensor=true;hint.textContent='Tilt your phone';}
-  const b=e.beta*Math.PI/180,g=e.gamma*Math.PI/180;[tgx,tgy]=scr(Math.sin(g)*Math.cos(b),Math.sin(b));}
-function onMot(e){const a=e.acceleration;if(!a||a.x==null)return;lin=scr(a.x/9.81,-a.y/9.81);}
+  const b=e.beta*Math.PI/180,g=e.gamma*Math.PI/180;oriG=[Math.sin(g)*Math.cos(b),Math.sin(b)];
+  if(!sensor){sensor=true;hint.textContent='Tilt to swirl, tip to sip';}
+  if(!accSrc)[tgx,tgy]=scr(oriG[0],oriG[1]);}
+function onMot(e){const a=e.accelerationIncludingGravity;if(!a||a.x==null||a.y==null)return;
+  let x=-a.x/9.81,y=a.y/9.81;
+  if(!accSign){
+    if(oriG&&Math.abs(oriG[1])>0.3){const dot=x*oriG[0]+y*oriG[1];if(Math.abs(dot)>0.2)accSign=dot>0?1:-1;}
+    else{if(!firstMot)firstMot=performance.now();else if(performance.now()-firstMot>1500)accSign=1;}
+    if(!accSign)return;}
+  [x,y]=scr(x*accSign,y*accSign);
+  if(!accSrc){accSrc=true;sensor=true;tgx=x;tgy=y;hint.textContent='Tilt to swirl, tip to sip';}
+  tgx+=(x-tgx)*0.6;tgy+=(y-tgy)*0.6;}
 function listen(){addEventListener('deviceorientation',onOri);addEventListener('devicemotion',onMot);}
 function checkSensor(){if(!sensor)hint.textContent='Drag to tip the glass';}
 if(typeof DeviceOrientationEvent!=='undefined'&&typeof DeviceOrientationEvent.requestPermission==='function'){
-  go.hidden=false;hint.textContent='Tap below to start';
+  go.hidden=false;hint.textContent='Tap above to start';
   go.addEventListener('click',()=>{
     const ps=[DeviceOrientationEvent.requestPermission()];
     if(typeof DeviceMotionEvent!=='undefined'&&typeof DeviceMotionEvent.requestPermission==='function')ps.push(DeviceMotionEvent.requestPermission());
-    Promise.allSettled(ps).then(r=>{if(r[0].value==='granted')listen();go.hidden=true;setTimeout(checkSensor,900);});
+    Promise.allSettled(ps).then(r=>{if(r.some(x=>x.value==='granted'))listen();go.hidden=true;setTimeout(checkSensor,900);});
   });
 }else{listen();setTimeout(checkSensor,900);}
 
 cv.addEventListener('pointerdown',e=>{touched=true;dragging=true;startX=e.clientX;startAng=mAng;try{cv.setPointerCapture(e.pointerId);}catch(_){}splash(e);});
-cv.addEventListener('pointermove',e=>{if(dragging&&!sensor)mAng=Math.max(-1.1,Math.min(1.1,startAng+(e.clientX-startX)/cv.clientWidth*2.4));});
+cv.addEventListener('pointermove',e=>{if(dragging&&!sensor)mAng=Math.max(-2.4,Math.min(2.4,startAng+(e.clientX-startX)/cv.clientWidth*4));});
 const up=()=>{dragging=false;};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
 
-// ---- simulation state
-let phi=0,phiV=0,rot=0,d=0,sL=-1,sR=1,last=performance.now(),time=0;
-function surfH(s){if(s<sL||s>sR)return 0;const f=(s-sL)/(sR-sL)*(N-1),i=Math.min(N-2,Math.floor(f)),k=f-i;return h[i]*(1-k)+h[i+1]*k;}
-function splash(e){if(!G)return;const r=cv.getBoundingClientRect();
-  const fy=G.bh*0.5+G.stemLen;let x=(e.clientX-r.left)*dpr-G.ox,y=(e.clientY-r.top)*dpr-G.oy-fy;const c=Math.cos(-rot),s0=Math.sin(-rot);[x,y]=[x*c-y*s0,x*s0+y*c+fy];
+// ---- simulation
+let phi=0,phiV=0,rot=0,d=0,sL=-1,sR=1,last=performance.now(),time=0,pour=0,lip=null,uprightT=0;
+function surfH(s){if(s<sL||s>sR)return 0;const f=(s-sL)/(sR-sL)*(N-1),i=Math.min(N-2,Math.floor(f)),k=f-i;
+  const w=G.bh*0.022,men=G.bh*0.009*(Math.exp(-(s-sL)/w)+Math.exp(-(sR-s)/w));
+  return h[i]*(1-k)+h[i+1]*k+men;}
+function splash(e){if(!G||G.vol<G.full*0.02)return;const r=cv.getBoundingClientRect();
+  let x=(e.clientX-r.left)*dpr-G.ox,y=(e.clientY-r.top)*dpr-G.oy;const c=Math.cos(-rot),s0=Math.sin(-rot);[x,y]=[x*c-y*s0,x*s0+y*c];
   if(!inside(x,y))return;const s=x*Math.cos(phi)+y*Math.sin(phi);if(s<sL||s>sR)return;
-  const f=Math.round((s-sL)/(sR-sL)*(N-1));for(let i=-3;i<=3;i++){const j=f+i;if(j>=0&&j<N)hv[j]-=G.bh*0.5*Math.exp(-i*i/3);}
-  for(let i=0;i<10;i++)B.push(spawn({}));if(B.length>140)B.splice(0,B.length-140);}
+  const f=Math.round((s-sL)/(sR-sL)*(N-1));for(let i=-3;i<=3;i++){const j=f+i;if(j>=0&&j<N)hv[j]-=G.bh*0.9*Math.exp(-i*i/3);}
+  for(let i=0;i<12;i++)B.push(spawn({}));if(B.length>170)B.splice(0,B.length-170);}
 
 function step(dt){
   let gx,gy;
-  if(sensor){gx=tgx-lin[0]*0.7;gy=tgy-lin[1]*0.7;rot=0;}
+  if(sensor){gx=tgx;gy=tgy;rot=0;}
   else{
-    if(!touched&&!reduce)mAng=0.36*Math.sin(time*0.75)+0.1*Math.sin(time*1.9);
+    if(!touched&&!reduce)mAng=0.42*Math.sin(time*0.8)+0.12*Math.sin(time*2.1);
     else if(!dragging)mAng*=Math.exp(-2.5*dt);
     rot=mAng;gx=Math.sin(mAng);gy=Math.cos(mAng);
   }
-  const mag=Math.hypot(gx,gy)||1e-6,ux=-gx/mag,uy=-gy/mag,phi0=Math.atan2(ux,-uy);
+  const mag=Math.hypot(gx,gy)||1e-6,phi0=Math.atan2(-gx/mag,gy/mag);
   let diff=phi0-phi;diff=Math.atan2(Math.sin(diff),Math.cos(diff));
-  const k=55*Math.min(1,Math.max(0.12,mag)),acc=k*diff-3.2*phiV;
-  phiV+=acc*dt;phi+=phiV*dt;
+  const k=60*Math.min(1.6,Math.max(0.12,mag)),acc=k*diff-2.2*phiV;
+  phiV+=acc*dt;phi+=phiV*dt;phi=Math.atan2(Math.sin(phi),Math.cos(phi));
   const bh=G.bh;
-  for(let i=0;i<N;i++)hv[i]+=acc*((i/(N-1))*2-1)*bh*0.004*dt;
-  if(Math.random()<0.5)hv[(Math.random()*N)|0]+=(Math.random()-0.5)*bh*0.03;
-  for(let sub=0;sub<2;sub++){const sd=dt/2;
-    for(let i=0;i<N;i++){const l=h[i>0?i-1:i],r=h[i<N-1?i+1:i];hv[i]+=(700*(l+r-2*h[i])-7*h[i]-1.8*hv[i])*sd;}
+  // waves: driven by how hard the glass is turning or shaken, plus a constant fizz
+  for(let i=0;i<N;i++){const x=(i/(N-1))*2-1;hv[i]+=acc*(x+0.35*Math.sin(x*4.7))*bh*0.018*dt;}
+  for(let i=0;i<2;i++)hv[(Math.random()*N)|0]+=(Math.random()-0.5)*bh*0.05;
+  for(let sub=0;sub<3;sub++){const sd=dt/3;
+    for(let i=0;i<N;i++){const l=h[i>0?i-1:i],r=h[i<N-1?i+1:i];hv[i]+=(900*(l+r-2*h[i])-5*h[i]-0.9*hv[i])*sd;}
     let m=0;for(let i=0;i<N;i++){h[i]+=hv[i]*sd;m+=h[i];}m/=N;
-    for(let i=0;i<N;i++){h[i]=Math.max(-0.04*bh,Math.min(0.04*bh,h[i]-m));}}
-  const nx=Math.sin(phi),ny=-Math.cos(phi);
-  d=solveD(nx,ny);[sL,sR]=chord(nx,ny,d);
-  // bubbles rise "up" against gravity, wobbling as they go
-  const Tx=-ny,Ty=nx;
+    for(let i=0;i<N;i++){h[i]=Math.max(-0.09*bh,Math.min(0.09*bh,h[i]-m));}}
+  const nx=Math.sin(phi),ny=-Math.cos(phi),Tx=-ny,Ty=nx;
+  // sipping: when the surface rises past the lower lip of the rim, champagne pours out
+  const r1=[wIn(0)*bh,-bh*0.5],r2=[-wIn(0)*bh,-bh*0.5],p1=r1[0]*nx+r1[1]*ny,p2=r2[0]*nx+r2[1]*ny;
+  lip=p1<p2?r1:r2;const lipP=Math.min(p1,p2);
+  d=G.vol>1?solveD(nx,ny,G.vol):-1e9;
+  pour=0;
+  if(G.vol>1&&d>lipP){const out=Math.min(G.vol,(d-lipP)*bh*0.55*dt);G.vol-=out;pour=out/dt/(bh*bh);}
+  if(Math.abs(phi)<0.35&&G.vol<G.full){uprightT+=dt;if(uprightT>1.2){G.vol=Math.min(G.full,G.vol+G.full*0.3*dt);}}else uprightT=0;
+  if(G.vol>1){d=solveD(nx,ny,G.vol);[sL,sR]=chord(nx,ny,d);}
   for(const b of B){
-    b.v+=bh*0.07*dt;b.r+=dpr*0.3*dt;
+    b.v+=bh*0.07*dt;b.r+=dpr*0.35*dt;
     const wob=Math.sin(time*3*b.w+b.ph)*bh*0.012;
     b.x+=(nx*b.v+Tx*wob)*dt;b.y+=(ny*b.v+Ty*wob)*dt;
+    if(G.vol<=1){spawn(b);b.hide=true;continue;}
     const pn=b.x*nx+b.y*ny,ps=b.x*Tx+b.y*Ty;
-    if(pn>d+surfH(ps)-b.r||!inside(b.x,b.y))spawn(b);
+    if(pn>d+surfH(ps)-b.r||!inside(b.x,b.y)){spawn(b);b.hide=(b.x*nx+b.y*ny)>d;}else b.hide=false;
   }
 }
 
 // ---- drawing
-function surfacePath(nx,ny,ext){const Tx=-ny,Ty=nx,pts=[],n=60;
+function surfacePath(nx,ny,ext){const Tx=-ny,Ty=nx,pts=[],n=80;
   for(let i=0;i<=n;i++){const s=sL-ext+(sR-sL+2*ext)*i/n,hh=d+surfH(s);pts.push([Tx*s+nx*hh,Ty*s+ny*hh]);}
   return pts;}
 function bowlPath(){ctx.beginPath();const P=G.poly;ctx.moveTo(P[0][0],P[0][1]);for(let i=1;i<P.length;i++)ctx.lineTo(P[i][0],P[i][1]);ctx.closePath();}
+function shellPath(){const bh=G.bh,wt=WT*bh,xs=wp(1-R0)*bh+wt,yb=bh*(0.5+PB),Ro=R0*bh+wt,yc=yb-Ro;
+  ctx.beginPath();ctx.moveTo(-(wp(0)*bh+wt),-bh*0.5);
+  for(let i=1;i<=40;i++){const t=(1-R0)*i/40;ctx.lineTo(-(wp(t)*bh+wt),(t-0.5)*bh);}
+  ctx.lineTo(-xs,yc);ctx.arc(-xs+Ro,yc,Ro,Math.PI,Math.PI/2,true);ctx.lineTo(xs-Ro,yb);ctx.arc(xs-Ro,yc,Ro,Math.PI/2,0,true);
+  for(let i=40;i>=0;i--){const t=(1-R0)*i/40;ctx.lineTo(wp(t)*bh+wt,(t-0.5)*bh);}
+  ctx.closePath();}
 function draw(){
-  const bh=G.bh;
+  const bh=G.bh,yb=bh*(0.5+PB),full=G.vol/G.full;
   ctx.setTransform(1,0,0,1,0,0);
   const bg=ctx.createRadialGradient(G.ox,G.oy,0,G.ox,G.oy,Math.max(W,H)*0.75);
   bg.addColorStop(0,'#2e2319');bg.addColorStop(0.45,'#17120e');bg.addColorStop(1,'#0a0908');
   ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
-  const footY=bh*0.5+G.stemLen;
-  ctx.setTransform(1,0,0,1,G.ox,G.oy+footY);ctx.rotate(rot);ctx.translate(0,-footY);
-  // shadow under the foot
-  ctx.save();ctx.translate(0,footY+bh*0.02);ctx.scale(1,0.12);
-  const sh=ctx.createRadialGradient(0,0,0,0,0,G.baseW*1.4);sh.addColorStop(0,'rgba(0,0,0,.55)');sh.addColorStop(1,'rgba(0,0,0,0)');
-  ctx.fillStyle=sh;ctx.beginPath();ctx.arc(0,0,G.baseW*1.4,0,7);ctx.fill();ctx.restore();
-  // stem
-  const sw=bh*0.011,top=bh*0.5-bh*0.02;
-  ctx.beginPath();ctx.moveTo(-sw*1.8,top);ctx.quadraticCurveTo(-sw,top+bh*0.08,-sw,top+G.stemLen*0.5);
-  ctx.quadraticCurveTo(-sw,footY-bh*0.04,-sw*3,footY);ctx.lineTo(sw*3,footY);
-  ctx.quadraticCurveTo(sw,footY-bh*0.04,sw,top+G.stemLen*0.5);ctx.quadraticCurveTo(sw,top+bh*0.08,sw*1.8,top);ctx.closePath();
-  const sg=ctx.createLinearGradient(-sw*2,0,sw*2,0);sg.addColorStop(0,'rgba(255,248,235,.12)');sg.addColorStop(0.35,'rgba(255,248,235,.5)');sg.addColorStop(1,'rgba(255,248,235,.1)');
-  ctx.fillStyle=sg;ctx.fill();
-  // foot
-  ctx.beginPath();ctx.ellipse(0,footY,G.baseW,bh*0.026,0,0,7);ctx.fillStyle='rgba(255,248,235,.06)';ctx.fill();
-  ctx.lineWidth=1.2*dpr;ctx.strokeStyle='rgba(255,248,235,.32)';ctx.stroke();
-  ctx.beginPath();ctx.ellipse(0,footY,G.baseW*0.96,bh*0.022,0,0.15*Math.PI,0.85*Math.PI);ctx.strokeStyle='rgba(255,248,235,.55)';ctx.stroke();
-  // bowl back
-  bowlPath();ctx.fillStyle='rgba(255,248,235,.03)';ctx.fill();
-  // liquid
-  const nx=Math.sin(phi),ny=-Math.cos(phi);
-  ctx.save();bowlPath();ctx.clip();
-  const sp=surfacePath(nx,ny,bh);
-  ctx.beginPath();ctx.moveTo(sp[0][0],sp[0][1]);for(const p of sp)ctx.lineTo(p[0],p[1]);
-  const far=bh*3,l=sp[sp.length-1],f=sp[0];ctx.lineTo(l[0]-nx*far,l[1]-ny*far);ctx.lineTo(f[0]-nx*far,f[1]-ny*far);ctx.closePath();
-  const lg=ctx.createLinearGradient(nx*d,ny*d,nx*(d-bh*0.8),ny*(d-bh*0.8));
-  lg.addColorStop(0,'rgba(246,224,150,.93)');lg.addColorStop(0.35,'rgba(226,184,86,.92)');lg.addColorStop(1,'rgba(168,118,38,.95)');
-  ctx.fillStyle=lg;ctx.fill();
-  // a soft glow through the middle of the liquid
-  const gl=ctx.createLinearGradient(-bh*0.15,0,bh*0.15,0);gl.addColorStop(0,'rgba(255,240,190,0)');gl.addColorStop(0.42,'rgba(255,240,190,.18)');gl.addColorStop(1,'rgba(255,240,190,0)');
-  ctx.globalCompositeOperation='lighter';ctx.fillStyle=gl;ctx.fill();ctx.globalCompositeOperation='source-over';
-  // bubbles
-  ctx.lineWidth=0.8*dpr;
-  for(const b of B){ctx.beginPath();ctx.arc(b.x,b.y,b.r,0,7);ctx.fillStyle='rgba(255,250,232,.22)';ctx.fill();ctx.strokeStyle='rgba(255,252,240,.7)';ctx.stroke();}
-  // mousse at the surface
-  const Tx=-ny,Ty=nx,fs=surfacePath(nx,ny,0);
-  ctx.beginPath();ctx.moveTo(fs[0][0],fs[0][1]);for(const p of fs)ctx.lineTo(p[0],p[1]);
-  ctx.lineCap='round';ctx.lineWidth=8*dpr;ctx.strokeStyle='rgba(255,246,222,.16)';ctx.stroke();
-  ctx.lineWidth=3*dpr;ctx.strokeStyle='rgba(255,247,226,.9)';ctx.stroke();
-  for(const bd of beads){const s=sL+bd.f*(sR-sL),hh=d+surfH(s)-bd.o*dpr;ctx.beginPath();ctx.arc(Tx*s+nx*hh,Ty*s+ny*hh,bd.r*dpr,0,7);ctx.fillStyle='rgba(255,250,236,.85)';ctx.fill();}
-  ctx.restore();
-  // glass
-  bowlPath();ctx.lineJoin='round';ctx.lineWidth=5*dpr;ctx.strokeStyle='rgba(255,248,235,.05)';ctx.stroke();
-  ctx.lineWidth=1.4*dpr;ctx.strokeStyle='rgba(245,236,215,.42)';ctx.stroke();
-  ctx.beginPath();ctx.ellipse(0,-bh*0.5,wf(0)*bh,bh*0.016,0,0,7);ctx.lineWidth=1.2*dpr;ctx.strokeStyle='rgba(255,250,240,.5)';ctx.stroke();
-  // highlights
-  const hl=(side,a,b,k,alpha,w)=>{ctx.beginPath();for(let i=0;i<=30;i++){const t=a+(b-a)*i/30,x=side*wf(t)*bh*k,y=-bh*0.5+t*bh;i?ctx.lineTo(x,y):ctx.moveTo(x,y);}
-    const g=ctx.createLinearGradient(0,-bh*0.5+a*bh,0,-bh*0.5+b*bh);g.addColorStop(0,'rgba(255,255,255,0)');g.addColorStop(0.25,`rgba(255,255,255,${alpha})`);g.addColorStop(1,'rgba(255,255,255,0)');
-    ctx.strokeStyle=g;ctx.lineWidth=w*dpr;ctx.stroke();};
-  hl(-1,0.04,0.7,0.74,0.6,2.6);hl(1,0.08,0.42,0.84,0.28,1.6);
+  ctx.setTransform(1,0,0,1,G.ox,G.oy);ctx.rotate(rot);
+  // shadow on the table
+  ctx.save();ctx.translate(0,yb+bh*0.012);ctx.scale(1,0.1);
+  const sw=wp(1)*bh*1.5,sh=ctx.createRadialGradient(0,0,0,0,0,sw);sh.addColorStop(0,'rgba(0,0,0,.6)');sh.addColorStop(1,'rgba(0,0,0,0)');
+  ctx.fillStyle=sh;ctx.beginPath();ctx.arc(0,0,sw,0,7);ctx.fill();ctx.restore();
+  // glass body and the thick base, warmed by the champagne above it
+  shellPath();ctx.fillStyle='rgba(255,248,235,.045)';ctx.fill();
+  ctx.save();shellPath();ctx.clip();
+  const pg=ctx.createLinearGradient(0,bh*0.47,0,yb);
+  pg.addColorStop(0,`rgba(236,196,110,${0.05+0.3*full})`);pg.addColorStop(1,'rgba(255,248,235,.08)');
+  ctx.fillStyle=pg;ctx.fillRect(-bh,bh*0.45,bh*2,bh*PB+bh*0.06);ctx.restore();
+  bowlPath();ctx.fillStyle='rgba(12,10,9,.35)';ctx.fill();
+  const nx=Math.sin(phi),ny=-Math.cos(phi),Tx=-ny,Ty=nx;
+  if(G.vol>1){
+    ctx.save();bowlPath();ctx.clip();
+    const sp=surfacePath(nx,ny,bh);
+    ctx.beginPath();ctx.moveTo(sp[0][0],sp[0][1]);for(const p of sp)ctx.lineTo(p[0],p[1]);
+    const far=bh*3,l=sp[sp.length-1],f=sp[0];ctx.lineTo(l[0]-nx*far,l[1]-ny*far);ctx.lineTo(f[0]-nx*far,f[1]-ny*far);ctx.closePath();
+    const lg=ctx.createLinearGradient(nx*d,ny*d,nx*(d-bh*0.85),ny*(d-bh*0.85));
+    lg.addColorStop(0,'rgba(247,226,152,.94)');lg.addColorStop(0.35,'rgba(228,186,88,.93)');lg.addColorStop(1,'rgba(166,116,36,.96)');
+    ctx.fillStyle=lg;ctx.fill();
+    const gl=ctx.createLinearGradient(-bh*0.2,0,bh*0.2,0);gl.addColorStop(0,'rgba(255,240,190,0)');gl.addColorStop(0.42,'rgba(255,240,190,.2)');gl.addColorStop(1,'rgba(255,240,190,0)');
+    ctx.globalCompositeOperation='lighter';ctx.fillStyle=gl;ctx.fill();ctx.globalCompositeOperation='source-over';
+    // light catching the moving surface
+    ctx.beginPath();for(let i=0;i<sp.length;i++){const p=sp[i];i?ctx.lineTo(p[0]-nx*bh*0.02,p[1]-ny*bh*0.02):ctx.moveTo(p[0]-nx*bh*0.02,p[1]-ny*bh*0.02);}
+    ctx.lineWidth=bh*0.03;ctx.strokeStyle='rgba(255,236,170,.18)';ctx.stroke();
+    ctx.lineWidth=0.8*dpr;
+    for(const b of B){if(b.hide)continue;ctx.beginPath();ctx.arc(b.x,b.y,b.r,0,7);ctx.fillStyle='rgba(255,250,232,.22)';ctx.fill();ctx.strokeStyle='rgba(255,252,240,.72)';ctx.stroke();}
+    const fs=surfacePath(nx,ny,0);
+    ctx.beginPath();ctx.moveTo(fs[0][0],fs[0][1]);for(const p of fs)ctx.lineTo(p[0],p[1]);
+    ctx.lineCap='round';ctx.lineJoin='round';ctx.lineWidth=9*dpr;ctx.strokeStyle='rgba(255,246,222,.16)';ctx.stroke();
+    ctx.lineWidth=3.2*dpr;ctx.strokeStyle='rgba(255,247,226,.92)';ctx.stroke();
+    for(const bd of beads){const s=sL+bd.f*(sR-sL),hh=d+surfH(s)-bd.o*dpr;ctx.beginPath();ctx.arc(Tx*s+nx*hh,Ty*s+ny*hh,bd.r*dpr,0,7);ctx.fillStyle='rgba(255,250,236,.85)';ctx.fill();}
+    ctx.restore();
+  }
+  // the glass itself
+  shellPath();ctx.lineJoin='round';ctx.lineWidth=5*dpr;ctx.strokeStyle='rgba(255,248,235,.05)';ctx.stroke();
+  ctx.lineWidth=1.5*dpr;ctx.strokeStyle='rgba(245,236,215,.45)';ctx.stroke();
+  bowlPath();ctx.lineWidth=1*dpr;ctx.strokeStyle='rgba(245,236,215,.2)';ctx.stroke();
+  ctx.beginPath();ctx.ellipse(0,-bh*0.5,wp(0)*bh+WT*bh*0.5,bh*0.016,0,0,7);ctx.lineWidth=WT*bh*0.6;ctx.strokeStyle='rgba(255,250,240,.32)';ctx.stroke();
+  ctx.lineWidth=1*dpr;ctx.strokeStyle='rgba(255,250,240,.6)';ctx.stroke();
+  const hl=(side,a,b,k,alpha,w)=>{ctx.beginPath();for(let i=0;i<=30;i++){const t=a+(b-a)*i/30,x=side*(wp(t)*bh*k),y=(t-0.5)*bh;i?ctx.lineTo(x,y):ctx.moveTo(x,y);}
+    const g=ctx.createLinearGradient(0,(a-0.5)*bh,0,(b-0.5)*bh);g.addColorStop(0,'rgba(255,255,255,0)');g.addColorStop(0.25,`rgba(255,255,255,${alpha})`);g.addColorStop(1,'rgba(255,255,255,0)');
+    ctx.strokeStyle=g;ctx.lineWidth=w*dpr;ctx.lineCap='round';ctx.stroke();};
+  hl(-1,0.04,0.8,0.8,0.55,3.2);hl(-1,0.1,0.55,0.68,0.18,8);hl(1,0.08,0.45,0.86,0.28,1.8);
+  // a pour from the lip while sipping
+  if(pour>0.002&&lip){const w=Math.min(bh*0.05,bh*(0.01+pour*0.12)),len=Math.max(W,H)*1.5,gx=-nx,gy=-ny;
+    ctx.beginPath();ctx.moveTo(lip[0]-Tx*w*0.5,lip[1]-Ty*w*0.5);ctx.lineTo(lip[0]+Tx*w*0.5,lip[1]+Ty*w*0.5);
+    ctx.lineTo(lip[0]+gx*len+Tx*w*0.3,lip[1]+gy*len+Ty*w*0.3);ctx.lineTo(lip[0]+gx*len-Tx*w*0.3,lip[1]+gy*len-Ty*w*0.3);ctx.closePath();
+    const sg=ctx.createLinearGradient(lip[0],lip[1],lip[0]+gx*bh*0.6,lip[1]+gy*bh*0.6);sg.addColorStop(0,'rgba(240,206,120,.85)');sg.addColorStop(1,'rgba(240,206,120,0)');
+    ctx.fillStyle=sg;ctx.fill();}
 }
 
 function frame(now){const dt=Math.min(0.033,(now-last)/1000);last=now;time+=dt;

@@ -9,6 +9,7 @@ Step 1 of 4: a tilting champagne prototype, built as a single web page in `web/i
 - Live preview (open on your phone): https://samyang01.github.io/drinkless-toast/
 - On iPhone, tap "Raise your glass" to allow motion access.
 - On a computer, drag to tip the glass.
+- Tip it past the rim to take a sip; set it upright and it refills.
 
 ## Plan
 
