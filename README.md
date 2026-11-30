@@ -4,7 +4,14 @@ A classy phone app for wedding guests who want to join a toast without an alcoho
 
 ## Status
 
-Step 1 of 4: a tilting champagne prototype, built as a single web page in `web/index.html`.
+Step 2 of 4: twelve drinks, each in its own glass, built as a single web page in `web/index.html`.
+
+- Sparkling: champagne (flute)
+- Wine: white, rosé, red
+- Beer, light to dark: pilsner, wheat beer, amber ale, stout (with foam heads)
+- Cocktails: martini (olives), cosmopolitan (coupe, lime), old fashioned (rocks, big cube, orange peel), highball (ice, lemon, bubbles)
+
+Tap "Change drink" to open the bar menu. The last choice is remembered.
 
 - Live preview (open on your phone): https://samyang01.github.io/drinkless-toast/
 - On iPhone, tap "Raise your glass" to allow motion access.

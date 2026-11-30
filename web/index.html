@@ -6,56 +6,125 @@
 <meta name="theme-color" content="#0c0a09">
 </head>
 <body>
-<title>Champagne Toast</title>
+<title>Drinkless Toast</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;1,500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&display=swap" rel="stylesheet">
 <style>
 /* VOICE occasion, hushed and elegant
-   IDEA a crystal flute on a candlelit reception table
+   IDEA a reception bar: real glassware on a candlelit table, chosen from a printed bar menu
    PICTURE the glass itself, filling the screen, liquid live
-   COLOUR warm black ground, champagne gold, candle cream
-   TYPE Cormorant Garamond, italic for the drink name
-   LAYOUT glass centred and large, name and hint under it on every size */
-:root{color-scheme:dark;--bg:#0c0a09;--ink:#efe3c8;--soft:#a8987a}
+   COLOUR warm black ground, candle cream ink, champagne gold accents; each drink brings its own colour
+   TYPE Cormorant Garamond, italic for drink names
+   LAYOUT glass centred and large; name and a change-drink button underneath; menu as a card over the scene */
+:root{color-scheme:dark;--bg:#0c0a09;--ink:#efe3c8;--soft:#a8987a;--gold:#d8b45a;--line:rgba(216,180,90,.45)}
 html,body{height:100%;margin:0;background:var(--bg);color:var(--ink);overflow:hidden}
 body{font-family:'Cormorant Garamond',Georgia,serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+button{font:inherit;color:inherit}
+[hidden]{display:none!important}
 #c{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block;cursor:grab}
 #c:active{cursor:grabbing}
-.cap{position:fixed;left:0;right:0;bottom:calc(env(safe-area-inset-bottom,0px) + 20px);text-align:center;pointer-events:none;padding:0 16px}
-.name{font-size:30px;font-style:italic;line-height:1.1;letter-spacing:-.01em}
-.hint{font-size:16px;color:var(--soft);margin-top:4px}
-#go{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 96px);transform:translateX(-50%);font:inherit;font-size:21px;color:var(--ink);background:rgba(20,16,12,.72);border:1px solid rgba(216,180,90,.6);border-radius:999px;padding:10px 30px;min-height:48px;cursor:pointer;white-space:nowrap}
-#go:active{background:rgba(216,180,90,.28)}
+.cap{position:fixed;left:0;right:0;bottom:calc(env(safe-area-inset-bottom,0px) + 18px);display:flex;flex-direction:column;align-items:center;gap:8px;padding:0 16px}
+.name{font-size:30px;font-style:italic;line-height:1.1;letter-spacing:-.01em;background:none;border:0;padding:0;cursor:pointer}
+.hint{font-size:16px;color:var(--soft);line-height:1.2;pointer-events:none}
+.pill{font-size:17px;background:rgba(20,16,12,.6);border:1px solid var(--line);border-radius:999px;padding:6px 20px;min-height:40px;cursor:pointer}
+.pill:active{background:rgba(216,180,90,.22)}
+#go{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 18px);transform:translateX(-50%);font-size:20px;background:rgba(20,16,12,.8);border:1px solid rgba(216,180,90,.7);border-radius:999px;padding:9px 28px;min-height:46px;cursor:pointer;white-space:nowrap}
+#menu{position:fixed;inset:0;background:rgba(8,6,5,.82);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);display:flex;align-items:center;justify-content:center;padding:max(16px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) max(16px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+.card{width:100%;max-width:440px;max-height:100%;overflow-y:auto;background:#14100c;border:1px solid var(--line);outline:1px solid rgba(216,180,90,.2);outline-offset:-7px;border-radius:4px;padding:26px 22px 18px}
+.card h2{margin:0 0 4px;text-align:center;font-weight:500;font-size:34px;font-style:italic;letter-spacing:-.01em}
+.card .sub{text-align:center;color:var(--soft);font-size:16px;margin-bottom:14px}
+.card h3{margin:18px 0 4px;font-weight:600;font-size:15px;color:var(--gold);text-align:center;letter-spacing:.06em}
+.row{display:flex;align-items:center;gap:14px;width:100%;background:none;border:0;border-bottom:1px solid rgba(216,180,90,.14);padding:9px 6px;text-align:left;cursor:pointer;min-height:52px}
+.row:last-child{border-bottom:0}
+.row:active,.row:hover{background:rgba(216,180,90,.07)}
+.sw{flex:none;width:22px;height:22px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(255,248,235,.35)}
+.rn{font-size:21px;font-style:italic;line-height:1.1}
+.rd{font-size:15px;color:var(--soft);line-height:1.2}
+.row[aria-current=true] .rn::after{content:"  \2022";color:var(--gold);font-style:normal}
+.close{display:block;margin:16px auto 0}
 </style>
-<canvas id="c" aria-label="A champagne flute whose liquid moves as you tilt"></canvas>
+<canvas id="c" aria-label="A drink whose liquid moves as you tilt your phone"></canvas>
 <button id="go" hidden>Raise your glass</button>
-<div class="cap"><div class="name">Champagne</div><div class="hint" id="hint">Tilt to swirl, tip to sip</div></div>
+<div class="cap">
+  <button class="name" id="name" type="button">Champagne</button>
+  <div class="hint" id="hint">Tilt to swirl, tip to sip</div>
+  <button class="pill" id="change" type="button">Change drink</button>
+</div>
+<div id="menu" hidden role="dialog" aria-modal="true" aria-labelledby="mt">
+  <div class="card">
+    <h2 id="mt">The bar</h2>
+    <div class="sub">Choose your glass for the toast</div>
+    <div id="list"></div>
+    <button class="pill close" id="close" type="button">Close</button>
+  </div>
+</div>
 <script>
 {
 const cv=document.getElementById('c'),ctx=cv.getContext('2d'),hint=document.getElementById('hint'),go=document.getElementById('go');
+const nameEl=document.getElementById('name'),menu=document.getElementById('menu'),list=document.getElementById('list');
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
-let W=0,H=0,dpr=1,G=null;
-const N=48,h=new Float32Array(N),hv=new Float32Array(N),B=[],beads=[];
-for(let i=0;i<18;i++)beads.push({f:Math.random(),r:0.4+Math.random()*0.8,o:1+Math.random()*2});
 
-// Stemless flute: slightly narrower at the rim, a soft rounded flat bottom. Units of glass height.
-// Flute bowl half-width at depth t (0 = rim, 1 = bottom), in units of bowl height
-function wf(t){t=Math.min(Math.max(t,0),1);return 0.165*Math.pow(Math.max(0,1-Math.pow(t,3.2)),0.7)*(1-0.12*Math.pow(1-t,6));}
-const wIn=wf,wp=wf,STEM=0.56;
+// ---- glass shapes. w(t) is the inside half-width at depth t (0 = rim, 1 = bottom), in units of bowl height.
+function pts(P){return t=>{t=Math.min(Math.max(t,0),1);let i=0;while(i<P.length-2&&t>P[i+1][0])i++;
+  const p0=P[Math.max(0,i-1)],p1=P[i],p2=P[i+1],p3=P[Math.min(P.length-1,i+2)],u=(t-p1[0])/(p2[0]-p1[0]);
+  const m1=(p2[1]-p0[1])/(p2[0]-p0[0]||1)*(p2[0]-p1[0]),m2=(p3[1]-p1[1])/(p3[0]-p1[0]||1)*(p2[0]-p1[0]);
+  const u2=u*u,u3=u2*u;return (2*u3-3*u2+1)*p1[1]+(u3-2*u2+u)*m1+(-2*u3+3*u2)*p2[1]+(u3-u2)*m2;};}
+function sinW(a,s0,p){return t=>{t=Math.min(Math.max(t,0),1);return a*Math.pow(Math.max(0,Math.sin(Math.PI*(s0+(1-s0)*t))),p);};}
+function flute(t){t=Math.min(Math.max(t,0),1);return 0.165*Math.pow(Math.max(0,1-Math.pow(t,3.2)),0.7)*(1-0.12*Math.pow(1-t,6));}
+const GL={
+  flute:{w:flute,stem:.56,foot:.28},
+  white:{w:sinW(.27,.17,.8),stem:.62,foot:.29},
+  rose:{w:sinW(.29,.24,.7),stem:.6,foot:.3},
+  red:{w:sinW(.37,.22,.8),stem:.5,foot:.33},
+  pils:{w:pts([[0,.17],[.5,.135],[1,.088]]),pad:.1},
+  weizen:{w:pts([[0,.15],[.16,.162],[.45,.128],[.72,.104],[.9,.098],[1,.095]]),pad:.1},
+  nonic:{w:pts([[0,.2],[.1,.214],[.2,.2],[1,.15]]),pad:.06},
+  tulip:{w:pts([[0,.19],[.18,.216],[.45,.19],[.8,.155],[1,.142]]),pad:.07},
+  martini:{w:pts([[0,.78],[1,.03]]),stem:1.0,foot:.42},
+  coupe:{w:pts([[0,1.0],[.35,1.05],[.7,.84],[.9,.5],[1,0]]),stem:1.15,foot:.52},
+  rocks:{w:pts([[0,.52],[1,.47]]),pad:.16},
+  highball:{w:pts([[0,.2],[1,.188]]),pad:.08}
+};
+// ---- the bar. fill = depth of the surface below the rim, as a share of bowl height.
+const DR=[
+  {id:'champagne',cat:'Sparkling',name:'Champagne',note:'Crisp, with fine bubbles',glass:'flute',fill:.3,col:[[247,226,152,.94],[228,186,88,.93],[166,116,36,.96]],bub:110,fizz:1},
+  {id:'white',cat:'Wine',name:'White wine',note:'Pale and bright',glass:'white',fill:.5,col:[[246,236,170,.8],[230,210,120,.84],[196,170,80,.9]],bub:0},
+  {id:'rose',cat:'Wine',name:'Rosé',note:'Soft and pink',glass:'rose',fill:.5,col:[[250,190,176,.84],[236,146,138,.88],[200,100,104,.92]],bub:0},
+  {id:'red',cat:'Wine',name:'Red wine',note:'Deep garnet',glass:'red',fill:.55,col:[[156,34,56,.9],[112,16,36,.95],[66,6,22,.97]],bub:0},
+  {id:'pilsner',cat:'Beer',name:'Pilsner',note:'Light and golden',glass:'pils',fill:.2,col:[[250,222,120,.9],[240,190,60,.92],[214,150,30,.95]],bub:70,head:.07,hc:[255,252,240]},
+  {id:'wheat',cat:'Beer',name:'Wheat beer',note:'Hazy and smooth',glass:'weizen',fill:.2,col:[[244,196,112,.98],[230,160,62,.985],[196,120,36,.99]],bub:30,head:.09,hc:[255,250,236]},
+  {id:'amber',cat:'Beer',name:'Amber ale',note:'Toasty and copper',glass:'nonic',fill:.18,col:[[214,130,50,.92],[180,90,25,.95],[128,54,15,.97]],bub:45,head:.06,hc:[252,240,214]},
+  {id:'stout',cat:'Beer',name:'Stout',note:'Dark and creamy',glass:'tulip',fill:.16,col:[[64,32,18,.97],[32,15,8,.99],[16,8,5,1]],bub:0,head:.075,hc:[234,210,170]},
+  {id:'martini',cat:'Cocktails',name:'Martini',note:'Crystal clear, with olives',glass:'martini',fill:.16,col:[[236,240,222,.3],[226,232,210,.34],[210,220,195,.4]],bub:0,garnish:'olive'},
+  {id:'cosmo',cat:'Cocktails',name:'Cosmopolitan',note:'Cranberry pink, in a coupe',glass:'coupe',fill:.22,col:[[240,110,140,.86],[214,60,100,.9],[168,30,70,.93]],bub:0,garnish:'lime'},
+  {id:'oldfashioned',cat:'Cocktails',name:'Old fashioned',note:'Amber, over one big cube',glass:'rocks',fill:.32,col:[[214,140,60,.84],[180,95,30,.9],[138,64,20,.94]],bub:0,ice:1,garnish:'orange'},
+  {id:'highball',cat:'Cocktails',name:'Highball',note:'Sparkling, with ice and lemon',glass:'highball',fill:.14,col:[[248,244,215,.36],[240,236,200,.42],[225,222,185,.48]],bub:60,fizz:1,ice:3,garnish:'lemon'}
+];
+const rgba=(c,a)=>`rgba(${c[0]},${c[1]},${c[2]},${a==null?c[3]:a})`;
+let drink=DR[0];
+try{const id=localStorage.getItem('drinkless-drink');const f=DR.find(x=>x.id===id);if(f)drink=f;}catch(_){}
+
+let W=0,H=0,dpr=1,G=null,fade=1;
+const N=48,h=new Float32Array(N),hv=new Float32Array(N),B=[],beads=[],foam=[];
+for(let i=0;i<18;i++)beads.push({f:Math.random(),r:0.4+Math.random()*0.8,o:1+Math.random()*2});
+for(let i=0;i<70;i++)foam.push({f:Math.random(),y:Math.random(),r:0.5+Math.random()*1.6});
 
 function layout(){
   dpr=Math.min(window.devicePixelRatio||1,2.5);
   W=Math.round(cv.clientWidth*dpr);H=Math.round(cv.clientHeight*dpr);cv.width=W;cv.height=H;
-  const top=Math.max(H*0.05,24*dpr),room=H-top-100*dpr;
-  const bh=Math.max(80,Math.min(room/(1+STEM+0.04),W*0.9/0.6));
-  const half=[];for(let i=0;i<=120;i++){const t=i/120;half.push([wf(t)*bh,(t-0.5)*bh]);}
+  const g=GL[drink.glass],w=g.w,stem=g.stem||0,pad=g.pad||0,foot=g.foot||0;
+  let maxw=0;for(let i=0;i<=60;i++)maxw=Math.max(maxw,w(i/60));
+  const top=go.hidden?Math.max(H*0.05,24*dpr):84*dpr,room=H-top-150*dpr,wall=0.012;
+  const bh=Math.max(60,Math.min(room/(1+stem+pad+0.05),W*0.86/(2*Math.max(maxw+wall,foot))));
+  const half=[];for(let i=0;i<=140;i++){const t=i/140;half.push([w(t)*bh,(t-0.5)*bh]);}
   const poly=half.concat(half.slice(0,-1).reverse().map(([x,y])=>[-x,y]));
-  const used=bh*(1+STEM+0.04);
-  G={bh,ox:W/2,oy:top+Math.max(0,(room-used)/2)+bh*0.5,poly,half,stemLen:bh*STEM,baseW:bh*0.28};
-  G.full=area(clip(0,-1,0.2*bh)); // filled to 30% below the rim when upright
-  if(G.vol==null||G.vol>G.full)G.vol=G.full;
-  B.length=0;for(let i=0;i<110;i++){const b=spawn({});b.y-=Math.random()*bh*0.7;B.push(b);}
+  const used=bh*(1+stem+pad+0.03);
+  G={bh,w,g,ox:W/2,oy:top+Math.max(0,(room-used)/2)+bh*0.5,poly,stemLen:bh*stem,baseW:bh*foot,pad:bh*pad,wt:bh*wall,rim:w(0)*bh};
+  G.low=Infinity;for(const p of poly)G.low=Math.min(G.low,-p[1]);
+  G.full=area(clip(0,-1,(0.5-drink.fill-(drink.head||0))*bh));
+  G.vol=G.full;h.fill(0);hv.fill(0);
+  B.length=0;for(let i=0;i<drink.bub;i++){const b=spawn({});b.y-=Math.random()*bh*0.7;B.push(b);}
 }
 
 function clip(nx,ny,d){const out=[],P=G.poly,L=P.length;
@@ -64,11 +133,12 @@ function clip(nx,ny,d){const out=[],P=G.poly,L=P.length;
     if((da<=0)!==(db<=0)){const k=da/(da-db);out.push([a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k]);}}
   return out;}
 function area(p){let s=0;for(let i=0,L=p.length;i<L;i++){const a=p[i],b=p[(i+1)%L];s+=a[0]*b[1]-b[0]*a[1];}return Math.abs(s)/2;}
-// Surface height that holds exactly the current amount of champagne at this angle
+// Surface height that holds exactly the current amount of liquid at this angle
 function solveD(nx,ny,vol){let lo=Infinity,hi=-Infinity;
   for(const p of G.poly){const v=p[0]*nx+p[1]*ny;if(v<lo)lo=v;if(v>hi)hi=v;}
   for(let k=0;k<26;k++){const m=(lo+hi)/2;if(area(clip(nx,ny,m))<vol)lo=m;else hi=m;}
   return (lo+hi)/2;}
+function lowest(nx,ny){let lo=Infinity;for(const p of G.poly)lo=Math.min(lo,p[0]*nx+p[1]*ny);return lo;}
 function chord(nx,ny,d){let a=Infinity,b=-Infinity;const P=G.poly,L=P.length,Tx=-ny,Ty=nx;
   for(let i=0;i<L;i++){const p=P[i],q=P[(i+1)%L],dp=p[0]*nx+p[1]*ny-d,dq=q[0]*nx+q[1]*ny-d;
     if((dp<=0)!==(dq<=0)){const k=dp/(dp-dq),x=p[0]+(q[0]-p[0])*k,y=p[1]+(q[1]-p[1])*k,s=x*Tx+y*Ty;if(s<a)a=s;if(s>b)b=s;}}
@@ -78,9 +148,11 @@ function inside(x,y){let c=false;const P=G.poly;
     if((a[1]>y)!==(b[1]>y)&&x<(b[0]-a[0])*(y-a[1])/(b[1]-a[1])+a[0])c=!c;}
   return c;}
 
-function spawn(b){const bh=G.bh;
-  if(Math.random()<0.65){b.x=(Math.random()-0.5)*bh*0.012;b.y=bh*0.5-bh*(0.06+Math.random()*0.03);}
-  else{const t=0.3+Math.random()*0.5,sd=Math.random()<0.5?-1:1;b.x=sd*(wIn(t)*bh-3*dpr);b.y=(t-0.5)*bh;}
+function spawn(b){const bh=G.bh,wb=G.w(1)*bh;
+  if(Math.random()<0.65){
+    if(wb<bh*0.03){b.x=(Math.random()-0.5)*bh*0.012;b.y=bh*0.5-bh*(0.06+Math.random()*0.03);}
+    else{b.x=(Math.random()*2-1)*wb*0.85;b.y=bh*0.5-3*dpr-Math.random()*bh*0.02;}}
+  else{const t=0.3+Math.random()*0.6,sd=Math.random()<0.5?-1:1;b.x=sd*(G.w(t)*bh-3*dpr);b.y=(t-0.5)*bh;}
   b.r=(0.6+Math.random()*0.8)*dpr;b.v=bh*(0.04+Math.random()*0.04);b.ph=Math.random()*6.28;b.w=0.6+Math.random()*1.2;
   return b;}
 
@@ -88,11 +160,12 @@ function spawn(b){const bh=G.bh;
 // Orientation angles are only a fallback and a way to learn the accelerometer's sign on this phone.
 let sensor=false,accSrc=false,accSign=0,oriG=null,tgx=0,tgy=1,firstMot=0;
 let dragging=false,touched=false,mAng=0,startX=0,startAng=0;
+const HINT='Tilt to swirl, tip to sip';
 function scr(x,y){const a=((screen.orientation&&screen.orientation.angle)||window.orientation||0)*Math.PI/180;
   return [x*Math.cos(a)+y*Math.sin(a),-x*Math.sin(a)+y*Math.cos(a)];}
 function onOri(e){if(e.beta==null||e.gamma==null)return;
   const b=e.beta*Math.PI/180,g=e.gamma*Math.PI/180;oriG=[Math.sin(g)*Math.cos(b),Math.sin(b)];
-  if(!sensor){sensor=true;hint.textContent='Tilt to swirl, tip to sip';}
+  if(!sensor){sensor=true;hint.textContent=HINT;}
   if(!accSrc)[tgx,tgy]=scr(oriG[0],oriG[1]);}
 function onMot(e){const a=e.accelerationIncludingGravity;if(!a||a.x==null||a.y==null)return;
   let x=-a.x/9.81,y=a.y/9.81;
@@ -101,16 +174,16 @@ function onMot(e){const a=e.accelerationIncludingGravity;if(!a||a.x==null||a.y==
     else{if(!firstMot)firstMot=performance.now();else if(performance.now()-firstMot>1500)accSign=1;}
     if(!accSign)return;}
   [x,y]=scr(x*accSign,y*accSign);
-  if(!accSrc){accSrc=true;sensor=true;tgx=x;tgy=y;hint.textContent='Tilt to swirl, tip to sip';}
+  if(!accSrc){accSrc=true;sensor=true;tgx=x;tgy=y;hint.textContent=HINT;}
   tgx+=(x-tgx)*0.6;tgy+=(y-tgy)*0.6;}
 function listen(){addEventListener('deviceorientation',onOri);addEventListener('devicemotion',onMot);}
 function checkSensor(){if(!sensor)hint.textContent='Drag to tip the glass';}
 if(typeof DeviceOrientationEvent!=='undefined'&&typeof DeviceOrientationEvent.requestPermission==='function'){
-  go.hidden=false;hint.textContent='Tap above to start';
+  go.hidden=false;hint.textContent='Tap Raise your glass to start';
   go.addEventListener('click',()=>{
     const ps=[DeviceOrientationEvent.requestPermission()];
     if(typeof DeviceMotionEvent!=='undefined'&&typeof DeviceMotionEvent.requestPermission==='function')ps.push(DeviceMotionEvent.requestPermission());
-    Promise.allSettled(ps).then(r=>{if(r.some(x=>x.value==='granted'))listen();go.hidden=true;setTimeout(checkSensor,900);});
+    Promise.allSettled(ps).then(r=>{if(r.some(x=>x.value==='granted'))listen();go.hidden=true;layout();setTimeout(checkSensor,900);});
   });
 }else{listen();setTimeout(checkSensor,900);}
 
@@ -118,8 +191,23 @@ cv.addEventListener('pointerdown',e=>{touched=true;dragging=true;startX=e.client
 cv.addEventListener('pointermove',e=>{if(dragging&&!sensor)mAng=Math.max(-2,Math.min(2,startAng+(e.clientX-startX)/cv.clientWidth*4));});
 const up=()=>{dragging=false;};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
 
+// ---- the bar menu
+const cats=[...new Set(DR.map(x=>x.cat))];
+list.innerHTML=cats.map(c=>`<h3>${c}</h3>`+DR.filter(x=>x.cat===c).map(x=>
+  `<button class="row" type="button" data-id="${x.id}"><span class="sw" style="background:radial-gradient(circle at 35% 30%,${rgba(x.col[0],1)},${rgba(x.col[1],1)} 55%,${rgba(x.col[2],1)})"></span><span><div class="rn">${x.name}</div><div class="rd">${x.note}</div></span></button>`).join('')).join('');
+function openMenu(){for(const r of list.querySelectorAll('.row'))r.setAttribute('aria-current',r.dataset.id===drink.id);menu.hidden=false;
+  const cur=list.querySelector('[aria-current=true]');if(cur)cur.focus({preventScroll:false});}
+function closeMenu(){menu.hidden=true;}
+function choose(id){const f=DR.find(x=>x.id===id);if(!f)return;drink=f;nameEl.textContent=f.name;
+  try{localStorage.setItem('drinkless-drink',id);}catch(_){}layout();phi=0;phiV=0;fade=0;closeMenu();}
+document.getElementById('change').addEventListener('click',openMenu);nameEl.addEventListener('click',openMenu);
+document.getElementById('close').addEventListener('click',closeMenu);
+menu.addEventListener('click',e=>{const r=e.target.closest('.row');if(r)choose(r.dataset.id);else if(e.target===menu)closeMenu();});
+addEventListener('keydown',e=>{if(e.key==='Escape')closeMenu();});
+nameEl.textContent=drink.name;
+
 // ---- simulation
-let phi=0,phiV=0,rot=0,d=0,sL=-1,sR=1,last=performance.now(),time=0,lip=null,uprightT=0;
+let phi=0,phiV=0,rot=0,d=0,hd=0,sL=-1,sR=1,last=performance.now(),time=0,uprightT=0;
 function surfH(s){if(s<sL||s>sR)return 0;const f=(s-sL)/(sR-sL)*(N-1),i=Math.min(N-2,Math.floor(f)),k=f-i;
   const w=G.bh*0.022,men=G.bh*0.006*(Math.exp(-(s-sL)/w)+Math.exp(-(sR-s)/w));
   return h[i]*(1-k)+h[i+1]*k+men;}
@@ -127,7 +215,7 @@ function splash(e){if(!G||G.vol<G.full*0.02)return;const r=cv.getBoundingClientR
   let x=(e.clientX-r.left)*dpr-G.ox,y=(e.clientY-r.top)*dpr-G.oy;const c=Math.cos(-rot),s0=Math.sin(-rot);[x,y]=[x*c-y*s0,x*s0+y*c];
   if(!inside(x,y))return;const s=x*Math.cos(phi)+y*Math.sin(phi);if(s<sL||s>sR)return;
   const f=Math.round((s-sL)/(sR-sL)*(N-1));for(let i=-3;i<=3;i++){const j=f+i;if(j>=0&&j<N)hv[j]-=G.bh*0.9*Math.exp(-i*i/3);}
-  for(let i=0;i<12;i++)B.push(spawn({}));if(B.length>170)B.splice(0,B.length-170);}
+  if(drink.bub){for(let i=0;i<12;i++)B.push(spawn({}));if(B.length>drink.bub+60)B.splice(0,B.length-drink.bub-60);}}
 
 function step(dt){
   let gx,gy;
@@ -142,21 +230,21 @@ function step(dt){
   const k=60*Math.min(1.6,Math.max(0.12,mag)),acc=k*diff-3*phiV;
   phiV+=acc*dt;phi+=phiV*dt;phi=Math.atan2(Math.sin(phi),Math.cos(phi));
   const bh=G.bh;
-  // waves: driven by how hard the glass is turning or shaken, plus a constant fizz
+  // waves: driven by how hard the glass is turning or shaken, plus a gentle shimmer
   for(let i=0;i<N;i++){const x=(i/(N-1))*2-1;hv[i]+=acc*(x+0.35*Math.sin(x*4.7))*bh*0.007*dt;}
-  for(let i=0;i<2;i++)hv[(Math.random()*N)|0]+=(Math.random()-0.5)*bh*0.012;
+  for(let i=0;i<2;i++)hv[(Math.random()*N)|0]+=(Math.random()-0.5)*bh*(drink.fizz?0.012:0.005);
   for(let sub=0;sub<3;sub++){const sd=dt/3;
     for(let i=0;i<N;i++){const l=h[i>0?i-1:i],r=h[i<N-1?i+1:i];hv[i]+=(900*(l+r-2*h[i])-5*h[i]-1.8*hv[i])*sd;}
     let m=0;for(let i=0;i<N;i++){h[i]+=hv[i]*sd;m+=h[i];}m/=N;
     for(let i=0;i<N;i++){h[i]=Math.max(-0.05*bh,Math.min(0.05*bh,h[i]-m));}}
   const nx=Math.sin(phi),ny=-Math.cos(phi),Tx=-ny,Ty=nx;
-  // sipping: while the champagne touches the lower lip of the rim, the level goes down. It never shows past the lip.
-  const r1=[wIn(0)*bh,-bh*0.5],r2=[-wIn(0)*bh,-bh*0.5],p1=r1[0]*nx+r1[1]*ny,p2=r2[0]*nx+r2[1]*ny;
-  lip=p1<p2?r1:r2;const lipP=Math.min(p1,p2);
-  if(G.vol>1){G.vol=Math.min(G.vol,area(clip(nx,ny,lipP)));
-    if(solveD(nx,ny,G.vol)>lipP-bh*0.012)G.vol=Math.max(0,G.vol-G.full*0.22*dt);}
+  // sipping: while the drink (or its foam) touches the lower lip of the rim, the level goes down.
+  const p1=G.rim*nx-bh*0.5*ny,p2=-G.rim*nx-bh*0.5*ny,lipP=Math.min(p1,p2);
+  hd=(drink.head||0)*bh*Math.min(1,G.vol/(G.full*0.25));
+  if(G.vol>1){G.vol=Math.min(G.vol,area(clip(nx,ny,lipP-hd)));
+    if(solveD(nx,ny,G.vol)+hd>lipP-bh*0.012)G.vol=Math.max(0,G.vol-G.full*0.22*dt);}
   if(Math.abs(phi)<0.35&&G.vol<G.full){uprightT+=dt;if(uprightT>1.2){G.vol=Math.min(G.full,G.vol+G.full*0.3*dt);}}else uprightT=0;
-  if(G.vol>1){d=Math.min(solveD(nx,ny,G.vol),lipP);[sL,sR]=chord(nx,ny,d);}
+  if(G.vol>1){d=Math.min(solveD(nx,ny,G.vol),lipP-hd);[sL,sR]=chord(nx,ny,d+hd*0.5);}
   for(const b of B){
     b.v+=bh*0.07*dt;b.r+=dpr*0.35*dt;
     const wob=Math.sin(time*3*b.w+b.ph)*bh*0.012;
@@ -165,72 +253,146 @@ function step(dt){
     const pn=b.x*nx+b.y*ny,ps=b.x*Tx+b.y*Ty;
     if(pn>d+surfH(ps)-b.r||!inside(b.x,b.y)){spawn(b);b.hide=(b.x*nx+b.y*ny)>d;}else b.hide=false;
   }
+  if(fade<1)fade=Math.min(1,fade+dt*3);
 }
 
 // ---- drawing
-function surfacePath(nx,ny,ext){const Tx=-ny,Ty=nx,pts=[],n=80;
-  for(let i=0;i<=n;i++){const s=sL-ext+(sR-sL+2*ext)*i/n,hh=d+surfH(s);pts.push([Tx*s+nx*hh,Ty*s+ny*hh]);}
+function surfacePath(nx,ny,ext,off){const Tx=-ny,Ty=nx,pts=[],n=80;
+  for(let i=0;i<=n;i++){const s=sL-ext+(sR-sL+2*ext)*i/n,hh=d+off+surfH(s);pts.push([Tx*s+nx*hh,Ty*s+ny*hh]);}
   return pts;}
 function sidesPath(){ctx.beginPath();const P=G.poly;ctx.moveTo(P[0][0],P[0][1]);for(let i=1;i<P.length;i++)ctx.lineTo(P[i][0],P[i][1]);}
-function bowlPath(){ctx.beginPath();const P=G.poly;ctx.moveTo(P[0][0],P[0][1]);for(let i=1;i<P.length;i++)ctx.lineTo(P[i][0],P[i][1]);ctx.closePath();}
+function bowlPath(){sidesPath();ctx.closePath();}
+function shellPath(){const bh=G.bh,wt=G.wt,yb=bh*0.5+G.pad;ctx.beginPath();
+  for(let i=0;i<=40;i++){const t=i/40;ctx.lineTo(-(G.w(t)*bh+wt),(t-0.5)*bh);}
+  ctx.lineTo(-(G.w(1)*bh+wt),yb-wt*2);ctx.quadraticCurveTo(-(G.w(1)*bh+wt),yb,-(G.w(1)*bh),yb);
+  ctx.lineTo(G.w(1)*bh,yb);ctx.quadraticCurveTo(G.w(1)*bh+wt,yb,G.w(1)*bh+wt,yb-wt*2);
+  for(let i=40;i>=0;i--){const t=i/40;ctx.lineTo(G.w(t)*bh+wt,(t-0.5)*bh);}}
+function shadow(y,r){ctx.save();ctx.translate(0,y);ctx.scale(1,0.12);
+  const sh=ctx.createRadialGradient(0,0,0,0,0,r);sh.addColorStop(0,'rgba(0,0,0,.55)');sh.addColorStop(1,'rgba(0,0,0,0)');
+  ctx.fillStyle=sh;ctx.beginPath();ctx.arc(0,0,r,0,7);ctx.fill();ctx.restore();}
+function roundRect(x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();}
+
+function drawIce(nx,ny){const bh=G.bh,n=drink.ice;if(!n)return;
+  const Tx=-ny,Ty=nx,span=2*G.w(0.5)*bh,side=n===1?span*0.6:span*0.62,low=lowest(nx,ny);
+  // where each cube would rest on the bottom: fill rows from the low side up
+  const rest=[];for(let row=0;rest.length<n;row++){const rh=low+side*(0.55+row*1.02),[ra,rb]=chord(nx,ny,rh);
+    const cap=Math.max(1,Math.floor((rb-ra)/(side*1.04)));for(let c=0;c<cap&&rest.length<n;c++)rest.push([rh,cap===1?(ra+rb)/2:ra+side*(0.52+c*1.04)]);}
+  for(let i=0;i<n;i++){
+    let off=(i%2?1:-1)*side*0.08*(n>1?1:0);
+    let hgt=(G.vol>1?d+surfH(off):-1e9)-side*(0.72+i*1.02);
+    if(hgt<=rest[i][0]){hgt=rest[i][0];off=rest[i][1];}
+    else{const [ca,cb]=chord(nx,ny,hgt);off=cb-ca>side?Math.max(ca+side*0.5,Math.min(cb-side*0.5,off)):(ca+cb)/2;}
+    const cx=Tx*off+nx*hgt,cy=Ty*off+ny*hgt,a=phi+Math.sin(time*0.7+i*2)*0.04+(i%2?0.1:-0.06);
+    ctx.save();ctx.translate(cx,cy);ctx.rotate(a);
+    roundRect(-side/2,-side/2,side,side,side*0.14);
+    const g=ctx.createLinearGradient(-side/2,-side/2,side/2,side/2);g.addColorStop(0,'rgba(255,255,255,.34)');g.addColorStop(0.5,'rgba(255,255,255,.12)');g.addColorStop(1,'rgba(255,255,255,.26)');
+    ctx.fillStyle=g;ctx.fill();ctx.lineWidth=1.2*dpr;ctx.strokeStyle='rgba(255,255,255,.55)';ctx.stroke();
+    roundRect(-side*0.32,-side*0.32,side*0.64,side*0.64,side*0.1);ctx.strokeStyle='rgba(255,255,255,.16)';ctx.stroke();
+    ctx.beginPath();ctx.moveTo(-side*0.36,-side*0.2);ctx.lineTo(-side*0.36,side*0.24);ctx.lineWidth=2*dpr;ctx.strokeStyle='rgba(255,255,255,.5)';ctx.stroke();
+    ctx.restore();}}
+
+function drawGarnish(){const bh=G.bh,rw=G.rim,y0=-bh*0.5,gn=drink.garnish;if(!gn)return;
+  if(gn==='olive'){const a=[rw*0.62,y0-bh*0.32],b=[-rw*0.02,bh*0.2];
+    ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.lineWidth=2.2*dpr;ctx.strokeStyle='#cdb98c';ctx.lineCap='round';ctx.stroke();
+    ctx.beginPath();ctx.arc(a[0],a[1],3.2*dpr,0,7);ctx.fillStyle='#d8b45a';ctx.fill();
+    const ang=Math.atan2(b[1]-a[1],b[0]-a[0]);
+    for(const f of [0.62,0.82]){const x=a[0]+(b[0]-a[0])*f,y=a[1]+(b[1]-a[1])*f,rx=bh*0.11,ry=bh*0.085;
+      ctx.save();ctx.translate(x,y);ctx.rotate(ang);
+      const g=ctx.createRadialGradient(-rx*0.3,-ry*0.4,0,0,0,rx);g.addColorStop(0,'#a9b45a');g.addColorStop(0.7,'#6f7d2c');g.addColorStop(1,'#46521a');
+      ctx.beginPath();ctx.ellipse(0,0,rx,ry,0,0,7);ctx.fillStyle=g;ctx.fill();
+      ctx.beginPath();ctx.ellipse(rx*0.82,0,rx*0.22,ry*0.36,0,0,7);ctx.fillStyle='#b23a2c';ctx.fill();
+      ctx.beginPath();ctx.ellipse(-rx*0.35,-ry*0.45,rx*0.3,ry*0.14,-0.2,0,7);ctx.fillStyle='rgba(255,255,230,.35)';ctx.fill();
+      ctx.restore();}}
+  else if(gn==='lime'||gn==='lemon'){const lemon=gn==='lemon',r=lemon?rw*0.55:rw*0.3,x=rw*(lemon?0.72:0.78),y=y0-r*(lemon?-0.3:0.2);
+    const peel=lemon?'#e9c43a':'#7aa73a',flesh=lemon?'#f6e48a':'#c9e08a',pith='#f4f1dc';
+    ctx.save();ctx.translate(x,y);ctx.rotate(-0.25);
+    ctx.beginPath();ctx.ellipse(0,0,r*0.32,r,0,0,7);ctx.fillStyle=peel;ctx.fill();
+    ctx.beginPath();ctx.ellipse(-r*0.04,0,r*0.25,r*0.9,0,0,7);ctx.fillStyle=pith;ctx.fill();
+    ctx.beginPath();ctx.ellipse(-r*0.05,0,r*0.22,r*0.83,0,0,7);ctx.fillStyle=flesh;ctx.fill();
+    ctx.strokeStyle=pith;ctx.lineWidth=1.2*dpr;
+    for(let i=0;i<8;i++){const a=i/8*Math.PI*2;ctx.beginPath();ctx.moveTo(-r*0.05,0);ctx.lineTo(-r*0.05+Math.cos(a)*r*0.22,Math.sin(a)*r*0.83);ctx.stroke();}
+    ctx.restore();}
+  else if(gn==='orange'){ctx.beginPath();ctx.moveTo(-rw*0.55,y0+bh*0.18);ctx.bezierCurveTo(-rw*0.75,y0-bh*0.1,-rw*1.05,y0-bh*0.12,-rw*1.12,y0+bh*0.12);
+    ctx.lineCap='round';ctx.lineWidth=bh*0.075;ctx.strokeStyle='#d9661c';ctx.stroke();ctx.lineWidth=bh*0.045;ctx.strokeStyle='#f08a2c';ctx.stroke();
+    ctx.lineWidth=bh*0.012;ctx.strokeStyle='rgba(255,220,160,.6)';ctx.stroke();}
+}
+
 function draw(){
-  const bh=G.bh,full=G.vol/G.full;
-  ctx.setTransform(1,0,0,1,0,0);
+  const bh=G.bh,full=G.vol/G.full,col=drink.col;
+  ctx.setTransform(1,0,0,1,0,0);ctx.globalAlpha=1;
   const bg=ctx.createRadialGradient(G.ox,G.oy,0,G.ox,G.oy,Math.max(W,H)*0.75);
   bg.addColorStop(0,'#2e2319');bg.addColorStop(0.45,'#17120e');bg.addColorStop(1,'#0a0908');
   ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
-  ctx.setTransform(1,0,0,1,G.ox,G.oy);ctx.rotate(rot);
-  const footY=bh*0.5+G.stemLen;
-  // shadow under the foot
-  ctx.save();ctx.translate(0,footY+bh*0.02);ctx.scale(1,0.12);
-  const sh=ctx.createRadialGradient(0,0,0,0,0,G.baseW*1.4);sh.addColorStop(0,'rgba(0,0,0,.55)');sh.addColorStop(1,'rgba(0,0,0,0)');
-  ctx.fillStyle=sh;ctx.beginPath();ctx.arc(0,0,G.baseW*1.4,0,7);ctx.fill();ctx.restore();
-  // stem, catching a little gold from the bowl
-  const sw=bh*0.011,top=bh*0.5-bh*0.02;
-  ctx.beginPath();ctx.moveTo(-sw*1.8,top);ctx.quadraticCurveTo(-sw,top+bh*0.08,-sw,top+G.stemLen*0.5);
-  ctx.quadraticCurveTo(-sw,footY-bh*0.04,-sw*3,footY);ctx.lineTo(sw*3,footY);
-  ctx.quadraticCurveTo(sw,footY-bh*0.04,sw,top+G.stemLen*0.5);ctx.quadraticCurveTo(sw,top+bh*0.08,sw*1.8,top);ctx.closePath();
-  const sg=ctx.createLinearGradient(-sw*2,0,sw*2,0);sg.addColorStop(0,'rgba(255,248,235,.12)');sg.addColorStop(0.35,'rgba(255,248,235,.5)');sg.addColorStop(1,'rgba(255,248,235,.1)');
-  ctx.fillStyle=sg;ctx.fill();
-  const sgg=ctx.createLinearGradient(0,top,0,top+bh*0.12);sgg.addColorStop(0,`rgba(236,196,110,${0.5*full})`);sgg.addColorStop(1,'rgba(236,196,110,0)');
-  ctx.fillStyle=sgg;ctx.fill();
-  // foot
-  ctx.beginPath();ctx.ellipse(0,footY,G.baseW,bh*0.026,0,0,7);ctx.fillStyle='rgba(255,248,235,.06)';ctx.fill();
-  ctx.lineWidth=1.2*dpr;ctx.strokeStyle='rgba(255,248,235,.32)';ctx.stroke();
-  ctx.beginPath();ctx.ellipse(0,footY,G.baseW*0.96,bh*0.022,0,0.15*Math.PI,0.85*Math.PI);ctx.strokeStyle='rgba(255,248,235,.55)';ctx.stroke();
+  ctx.globalAlpha=fade;
+  ctx.setTransform(1,0,0,1,G.ox,G.oy+bh*0.08*(1-fade));ctx.rotate(rot);
+  if(G.stemLen){
+    const footY=bh*0.5+G.stemLen,sw=bh*0.011*(G.baseW/(bh*0.28))**0.5,top=bh*0.5-bh*0.02;
+    shadow(footY+bh*0.02,G.baseW*1.4);
+    ctx.beginPath();ctx.moveTo(-sw*1.8,top);ctx.quadraticCurveTo(-sw,top+G.stemLen*0.14,-sw,top+G.stemLen*0.5);
+    ctx.quadraticCurveTo(-sw,footY-bh*0.04,-sw*3,footY);ctx.lineTo(sw*3,footY);
+    ctx.quadraticCurveTo(sw,footY-bh*0.04,sw,top+G.stemLen*0.5);ctx.quadraticCurveTo(sw,top+G.stemLen*0.14,sw*1.8,top);ctx.closePath();
+    const sg=ctx.createLinearGradient(-sw*2,0,sw*2,0);sg.addColorStop(0,'rgba(255,248,235,.12)');sg.addColorStop(0.35,'rgba(255,248,235,.5)');sg.addColorStop(1,'rgba(255,248,235,.1)');
+    ctx.fillStyle=sg;ctx.fill();
+    const sgg=ctx.createLinearGradient(0,top,0,top+G.stemLen*0.2);sgg.addColorStop(0,rgba(col[1],0.5*full*col[1][3]));sgg.addColorStop(1,rgba(col[1],0));
+    ctx.fillStyle=sgg;ctx.fill();
+    const fry=Math.max(bh*0.026,G.baseW*0.09);
+    ctx.beginPath();ctx.ellipse(0,footY,G.baseW,fry,0,0,7);ctx.fillStyle='rgba(255,248,235,.06)';ctx.fill();
+    ctx.lineWidth=1.2*dpr;ctx.strokeStyle='rgba(255,248,235,.32)';ctx.stroke();
+    ctx.beginPath();ctx.ellipse(0,footY,G.baseW*0.96,fry*0.85,0,0.15*Math.PI,0.85*Math.PI);ctx.strokeStyle='rgba(255,248,235,.55)';ctx.stroke();
+  }else{
+    const yb=bh*0.5+G.pad;shadow(yb+bh*0.01,(G.w(1)*bh+G.wt)*1.5);
+    shellPath();ctx.fillStyle='rgba(255,248,235,.045)';ctx.fill();
+    ctx.save();shellPath();ctx.clip();
+    const pg=ctx.createLinearGradient(0,bh*0.48,0,yb);pg.addColorStop(0,rgba(col[1],(0.12+0.3*full)*Math.min(1,col[1][3]+0.3)));pg.addColorStop(1,'rgba(255,248,235,.08)');
+    ctx.fillStyle=pg;ctx.fillRect(-bh*2,bh*0.5,bh*4,G.pad+2);ctx.restore();
+  }
   bowlPath();ctx.fillStyle='rgba(255,248,235,.03)';ctx.fill();
   const nx=Math.sin(phi),ny=-Math.cos(phi),Tx=-ny,Ty=nx;
+  ctx.save();bowlPath();ctx.clip();
   if(G.vol>1){
-    ctx.save();bowlPath();ctx.clip();
-    const sp=surfacePath(nx,ny,bh);
+    const sp=surfacePath(nx,ny,bh,0);
     ctx.beginPath();ctx.moveTo(sp[0][0],sp[0][1]);for(const p of sp)ctx.lineTo(p[0],p[1]);
     const far=bh*3,l=sp[sp.length-1],f=sp[0];ctx.lineTo(l[0]-nx*far,l[1]-ny*far);ctx.lineTo(f[0]-nx*far,f[1]-ny*far);ctx.closePath();
     const lg=ctx.createLinearGradient(nx*d,ny*d,nx*(d-bh*0.85),ny*(d-bh*0.85));
-    lg.addColorStop(0,'rgba(247,226,152,.94)');lg.addColorStop(0.35,'rgba(228,186,88,.93)');lg.addColorStop(1,'rgba(166,116,36,.96)');
+    lg.addColorStop(0,rgba(col[0]));lg.addColorStop(0.35,rgba(col[1]));lg.addColorStop(1,rgba(col[2]));
     ctx.fillStyle=lg;ctx.fill();
-    const gl=ctx.createLinearGradient(-bh*0.2,0,bh*0.2,0);gl.addColorStop(0,'rgba(255,240,190,0)');gl.addColorStop(0.42,'rgba(255,240,190,.2)');gl.addColorStop(1,'rgba(255,240,190,0)');
+    const gl=ctx.createLinearGradient(-G.rim,0,G.rim,0);gl.addColorStop(0,'rgba(255,240,200,0)');gl.addColorStop(0.4,'rgba(255,240,200,.16)');gl.addColorStop(1,'rgba(255,240,200,0)');
     ctx.globalCompositeOperation='lighter';ctx.fillStyle=gl;ctx.fill();ctx.globalCompositeOperation='source-over';
-    // light catching the moving surface
     ctx.beginPath();for(let i=0;i<sp.length;i++){const p=sp[i];i?ctx.lineTo(p[0]-nx*bh*0.02,p[1]-ny*bh*0.02):ctx.moveTo(p[0]-nx*bh*0.02,p[1]-ny*bh*0.02);}
-    ctx.lineWidth=bh*0.03;ctx.strokeStyle='rgba(255,236,170,.1)';ctx.stroke();
+    ctx.lineWidth=bh*0.03;ctx.strokeStyle='rgba(255,236,170,.08)';ctx.stroke();
     ctx.lineWidth=0.8*dpr;
-    for(const b of B){if(b.hide)continue;ctx.beginPath();ctx.arc(b.x,b.y,b.r,0,7);ctx.fillStyle='rgba(255,250,232,.22)';ctx.fill();ctx.strokeStyle='rgba(255,252,240,.72)';ctx.stroke();}
-    const fs=surfacePath(nx,ny,0);
-    ctx.beginPath();ctx.moveTo(fs[0][0],fs[0][1]);for(const p of fs)ctx.lineTo(p[0],p[1]);
-    ctx.lineCap='round';ctx.lineJoin='round';ctx.lineWidth=1.1*dpr;ctx.strokeStyle='rgba(255,244,210,.4)';ctx.stroke();
-    for(const bd of beads){const s=sL+bd.f*(sR-sL),hh=d+surfH(s)-bd.o*dpr;ctx.beginPath();ctx.arc(Tx*s+nx*hh,Ty*s+ny*hh,bd.r*dpr,0,7);ctx.fillStyle='rgba(255,250,236,.4)';ctx.fill();}
-    ctx.restore();
-  }
+    for(const b of B){if(b.hide)continue;ctx.beginPath();ctx.arc(b.x,b.y,b.r,0,7);ctx.fillStyle='rgba(255,250,232,.2)';ctx.fill();ctx.strokeStyle='rgba(255,252,240,.65)';ctx.stroke();}
+    drawIce(nx,ny);
+    const fs=surfacePath(nx,ny,0,0);
+    if(hd>0.5){ // foam head on beer
+      const top=surfacePath(nx,ny,bh,hd),bot=surfacePath(nx,ny,bh,0);
+      ctx.beginPath();ctx.moveTo(top[0][0],top[0][1]);for(const p of top)ctx.lineTo(p[0],p[1]);for(let i=bot.length-1;i>=0;i--)ctx.lineTo(bot[i][0],bot[i][1]);ctx.closePath();
+      const hg=ctx.createLinearGradient(nx*(d+hd),ny*(d+hd),nx*d,ny*d);hg.addColorStop(0,rgba(drink.hc,1));hg.addColorStop(0.7,rgba(drink.hc,0.97));hg.addColorStop(1,rgba(col[0],0.9));
+      ctx.fillStyle=hg;ctx.fill();
+      for(const q of foam){const s=sL+q.f*(sR-sL),hh=d+surfH(s)+hd*(0.15+q.y*0.75);ctx.beginPath();ctx.arc(Tx*s+nx*hh,Ty*s+ny*hh,q.r*dpr,0,7);ctx.strokeStyle='rgba(150,120,80,.18)';ctx.lineWidth=0.7*dpr;ctx.stroke();}
+    }else{
+      ctx.beginPath();ctx.moveTo(fs[0][0],fs[0][1]);for(const p of fs)ctx.lineTo(p[0],p[1]);
+      ctx.lineCap='round';ctx.lineJoin='round';ctx.lineWidth=1.1*dpr;ctx.strokeStyle=drink.col[1][3]<0.6?'rgba(255,255,245,.5)':'rgba(255,244,210,.4)';ctx.stroke();
+      if(drink.fizz)for(const bd of beads){const s=sL+bd.f*(sR-sL),hh=d+surfH(s)-bd.o*dpr;ctx.beginPath();ctx.arc(Tx*s+nx*hh,Ty*s+ny*hh,bd.r*dpr,0,7);ctx.fillStyle='rgba(255,250,236,.4)';ctx.fill();}
+    }
+  }else drawIce(nx,ny);
+  ctx.restore();
   // the glass itself
-  sidesPath();ctx.lineJoin='round';ctx.lineWidth=5*dpr;ctx.strokeStyle='rgba(255,248,235,.05)';ctx.stroke();
-  ctx.lineWidth=1.4*dpr;ctx.strokeStyle='rgba(245,236,215,.42)';ctx.stroke();
+  if(!G.stemLen){shellPath();ctx.lineJoin='round';ctx.lineWidth=1.4*dpr;ctx.strokeStyle='rgba(245,236,215,.42)';ctx.stroke();
+    sidesPath();ctx.lineWidth=1*dpr;ctx.strokeStyle='rgba(245,236,215,.16)';ctx.stroke();}
+  else{sidesPath();ctx.lineJoin='round';ctx.lineWidth=5*dpr;ctx.strokeStyle='rgba(255,248,235,.05)';ctx.stroke();
+    ctx.lineWidth=1.4*dpr;ctx.strokeStyle='rgba(245,236,215,.42)';ctx.stroke();}
+  const rw=G.rim+(G.stemLen?0:G.wt*0.5),ry=Math.max(bh*0.012,rw*0.09);
   ctx.lineWidth=1.2*dpr;
-  ctx.beginPath();ctx.ellipse(0,-bh*0.5,wf(0)*bh,bh*0.016,0,Math.PI,2*Math.PI);ctx.strokeStyle='rgba(255,250,240,.2)';ctx.stroke();
-  ctx.beginPath();ctx.ellipse(0,-bh*0.5,wf(0)*bh,bh*0.016,0,0,Math.PI);ctx.strokeStyle='rgba(255,250,240,.5)';ctx.stroke();
-  const hl=(side,a,b,k,alpha,w)=>{ctx.beginPath();for(let i=0;i<=30;i++){const t=a+(b-a)*i/30,x=side*(wp(t)*bh*k),y=(t-0.5)*bh;i?ctx.lineTo(x,y):ctx.moveTo(x,y);}
+  ctx.beginPath();ctx.ellipse(0,-bh*0.5,rw,ry,0,Math.PI,2*Math.PI);ctx.strokeStyle='rgba(255,250,240,.2)';ctx.stroke();
+  ctx.beginPath();ctx.ellipse(0,-bh*0.5,rw,ry,0,0,Math.PI);ctx.strokeStyle='rgba(255,250,240,.5)';ctx.stroke();
+  const ext=G.stemLen?0:G.wt;
+  const hl=(side,a,b,k,alpha,w)=>{ctx.beginPath();for(let i=0;i<=30;i++){const t=a+(b-a)*i/30,x=side*(G.w(t)*bh*k+ext*0.5),y=(t-0.5)*bh;i?ctx.lineTo(x,y):ctx.moveTo(x,y);}
     const g=ctx.createLinearGradient(0,(a-0.5)*bh,0,(b-0.5)*bh);g.addColorStop(0,'rgba(255,255,255,0)');g.addColorStop(0.25,`rgba(255,255,255,${alpha})`);g.addColorStop(1,'rgba(255,255,255,0)');
     ctx.strokeStyle=g;ctx.lineWidth=w*dpr;ctx.lineCap='round';ctx.stroke();};
-  hl(-1,0.04,0.8,0.8,0.55,3.2);hl(-1,0.1,0.55,0.68,0.18,8);hl(1,0.08,0.45,0.86,0.28,1.8);
+  hl(-1,0.04,0.8,0.82,0.5,3.2);hl(-1,0.1,0.55,0.7,0.16,8);hl(1,0.08,0.45,0.88,0.26,1.8);
+  drawGarnish();
+  ctx.globalAlpha=1;
 }
 
 function frame(now){const dt=Math.min(0.033,(now-last)/1000);last=now;time+=dt;
