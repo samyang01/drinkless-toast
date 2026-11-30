@@ -119,7 +119,7 @@ cv.addEventListener('pointermove',e=>{if(dragging&&!sensor)mAng=Math.max(-2,Math
 const up=()=>{dragging=false;};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
 
 // ---- simulation
-let phi=0,phiV=0,rot=0,d=0,sL=-1,sR=1,last=performance.now(),time=0,pour=0,lip=null,uprightT=0;
+let phi=0,phiV=0,rot=0,d=0,sL=-1,sR=1,last=performance.now(),time=0,lip=null,uprightT=0;
 function surfH(s){if(s<sL||s>sR)return 0;const f=(s-sL)/(sR-sL)*(N-1),i=Math.min(N-2,Math.floor(f)),k=f-i;
   const w=G.bh*0.022,men=G.bh*0.006*(Math.exp(-(s-sL)/w)+Math.exp(-(sR-s)/w));
   return h[i]*(1-k)+h[i+1]*k+men;}
@@ -150,14 +150,13 @@ function step(dt){
     let m=0;for(let i=0;i<N;i++){h[i]+=hv[i]*sd;m+=h[i];}m/=N;
     for(let i=0;i<N;i++){h[i]=Math.max(-0.05*bh,Math.min(0.05*bh,h[i]-m));}}
   const nx=Math.sin(phi),ny=-Math.cos(phi),Tx=-ny,Ty=nx;
-  // sipping: when the surface rises past the lower lip of the rim, champagne pours out
+  // sipping: while the champagne touches the lower lip of the rim, the level goes down. It never shows past the lip.
   const r1=[wIn(0)*bh,-bh*0.5],r2=[-wIn(0)*bh,-bh*0.5],p1=r1[0]*nx+r1[1]*ny,p2=r2[0]*nx+r2[1]*ny;
   lip=p1<p2?r1:r2;const lipP=Math.min(p1,p2);
-  d=G.vol>1?solveD(nx,ny,G.vol):-1e9;
-  pour=0;
-  if(G.vol>1&&d>lipP){const out=Math.min(G.vol,(d-lipP)*bh*0.55*dt);G.vol-=out;pour=out/dt/(bh*bh);}
+  if(G.vol>1){G.vol=Math.min(G.vol,area(clip(nx,ny,lipP)));
+    if(solveD(nx,ny,G.vol)>lipP-bh*0.012)G.vol=Math.max(0,G.vol-G.full*0.22*dt);}
   if(Math.abs(phi)<0.35&&G.vol<G.full){uprightT+=dt;if(uprightT>1.2){G.vol=Math.min(G.full,G.vol+G.full*0.3*dt);}}else uprightT=0;
-  if(G.vol>1){d=solveD(nx,ny,G.vol);[sL,sR]=chord(nx,ny,d);}
+  if(G.vol>1){d=Math.min(solveD(nx,ny,G.vol),lipP);[sL,sR]=chord(nx,ny,d);}
   for(const b of B){
     b.v+=bh*0.07*dt;b.r+=dpr*0.35*dt;
     const wob=Math.sin(time*3*b.w+b.ph)*bh*0.012;
@@ -172,6 +171,7 @@ function step(dt){
 function surfacePath(nx,ny,ext){const Tx=-ny,Ty=nx,pts=[],n=80;
   for(let i=0;i<=n;i++){const s=sL-ext+(sR-sL+2*ext)*i/n,hh=d+surfH(s);pts.push([Tx*s+nx*hh,Ty*s+ny*hh]);}
   return pts;}
+function sidesPath(){ctx.beginPath();const P=G.poly;ctx.moveTo(P[0][0],P[0][1]);for(let i=1;i<P.length;i++)ctx.lineTo(P[i][0],P[i][1]);}
 function bowlPath(){ctx.beginPath();const P=G.poly;ctx.moveTo(P[0][0],P[0][1]);for(let i=1;i<P.length;i++)ctx.lineTo(P[i][0],P[i][1]);ctx.closePath();}
 function draw(){
   const bh=G.bh,full=G.vol/G.full;
@@ -222,19 +222,15 @@ function draw(){
     ctx.restore();
   }
   // the glass itself
-  bowlPath();ctx.lineJoin='round';ctx.lineWidth=5*dpr;ctx.strokeStyle='rgba(255,248,235,.05)';ctx.stroke();
+  sidesPath();ctx.lineJoin='round';ctx.lineWidth=5*dpr;ctx.strokeStyle='rgba(255,248,235,.05)';ctx.stroke();
   ctx.lineWidth=1.4*dpr;ctx.strokeStyle='rgba(245,236,215,.42)';ctx.stroke();
-  ctx.beginPath();ctx.ellipse(0,-bh*0.5,wf(0)*bh,bh*0.016,0,0,7);ctx.lineWidth=1.2*dpr;ctx.strokeStyle='rgba(255,250,240,.5)';ctx.stroke();
+  ctx.lineWidth=1.2*dpr;
+  ctx.beginPath();ctx.ellipse(0,-bh*0.5,wf(0)*bh,bh*0.016,0,Math.PI,2*Math.PI);ctx.strokeStyle='rgba(255,250,240,.2)';ctx.stroke();
+  ctx.beginPath();ctx.ellipse(0,-bh*0.5,wf(0)*bh,bh*0.016,0,0,Math.PI);ctx.strokeStyle='rgba(255,250,240,.5)';ctx.stroke();
   const hl=(side,a,b,k,alpha,w)=>{ctx.beginPath();for(let i=0;i<=30;i++){const t=a+(b-a)*i/30,x=side*(wp(t)*bh*k),y=(t-0.5)*bh;i?ctx.lineTo(x,y):ctx.moveTo(x,y);}
     const g=ctx.createLinearGradient(0,(a-0.5)*bh,0,(b-0.5)*bh);g.addColorStop(0,'rgba(255,255,255,0)');g.addColorStop(0.25,`rgba(255,255,255,${alpha})`);g.addColorStop(1,'rgba(255,255,255,0)');
     ctx.strokeStyle=g;ctx.lineWidth=w*dpr;ctx.lineCap='round';ctx.stroke();};
   hl(-1,0.04,0.8,0.8,0.55,3.2);hl(-1,0.1,0.55,0.68,0.18,8);hl(1,0.08,0.45,0.86,0.28,1.8);
-  // a pour from the lip while sipping
-  if(pour>0.002&&lip){const w=Math.min(bh*0.05,bh*(0.01+pour*0.12)),len=Math.max(W,H)*1.5,gx=-nx,gy=-ny;
-    ctx.beginPath();ctx.moveTo(lip[0]-Tx*w*0.5,lip[1]-Ty*w*0.5);ctx.lineTo(lip[0]+Tx*w*0.5,lip[1]+Ty*w*0.5);
-    ctx.lineTo(lip[0]+gx*len+Tx*w*0.3,lip[1]+gy*len+Ty*w*0.3);ctx.lineTo(lip[0]+gx*len-Tx*w*0.3,lip[1]+gy*len-Ty*w*0.3);ctx.closePath();
-    const sg=ctx.createLinearGradient(lip[0],lip[1],lip[0]+gx*bh*0.6,lip[1]+gy*bh*0.6);sg.addColorStop(0,'rgba(240,206,120,.85)');sg.addColorStop(1,'rgba(240,206,120,0)');
-    ctx.fillStyle=sg;ctx.fill();}
 }
 
 function frame(now){const dt=Math.min(0.033,(now-last)/1000);last=now;time+=dt;
