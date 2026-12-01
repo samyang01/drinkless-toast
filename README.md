@@ -16,7 +16,8 @@ Tap "Change drink" to open the bar menu. The last choice is remembered.
 - Live preview (open on your phone): https://samyang01.github.io/drinkless-toast/
 - On iPhone, tap "Raise your glass" to allow motion access.
 - On a computer, drag to tip the glass.
-- Tip it until the champagne reaches the rim to take a sip; set it upright and it refills.
+- Tip it until the drink reaches the rim to take a sip; set it upright and it refills.
+- Tap the side of the phone (or tap the glass on screen) to hear a clink, pitched to the glass. The tap sensitivity is the `TAP` constant.
 
 ## Plan
 
