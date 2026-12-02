@@ -359,12 +359,16 @@ function shadow(y,r){ctx.save();ctx.translate(0,y);ctx.scale(1,0.12);
 function roundRect(x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();}
 
 // a garnish dropped into the drink: rides just under the surface, nudged by the ice
+// tint only the cut-out's own pixels with the drink colour (a full-rect blend showed the box)
+const tintC={};function tintIn(k,im){const key=k+drink.id;if(tintC[key])return tintC[key];
+  const c=document.createElement('canvas');c.width=im.naturalWidth;c.height=im.naturalHeight;const x=c.getContext('2d');
+  x.drawImage(im,0,0);x.globalCompositeOperation='source-atop';x.globalAlpha=0.22;x.fillStyle=rgba(drink.col[1],1);x.fillRect(0,0,c.width,c.height);
+  tintC[key]=c;return c;}
 function floatIn(nx,ny){const gn=drink.inside;if(!gn||!ok(gn)||G.vol<=1)return;const im=PH[gn],bh=G.bh,Tx=-ny,Ty=nx;
   const h=bh*0.17,w=h*im.width/im.height,[ca,cb]=chord(nx,ny,d-h*0.5);let off=ca+(cb-ca)*0.72+Math.sin(time*0.6)*bh*0.006;
   off=Math.max(ca+w*0.5,Math.min(cb-w*0.5,off));const hh=d+surfH(off)-h*0.55;
   ctx.save();ctx.translate(Tx*off+nx*hh,Ty*off+ny*hh);ctx.rotate(phi+0.9+Math.sin(time*0.8)*0.05);
-  ctx.globalAlpha=fade*0.86;ctx.drawImage(im,-w/2,-h/2,w,h);
-  ctx.globalCompositeOperation='soft-light';ctx.globalAlpha=fade*0.5;ctx.fillStyle=rgba(drink.col[1],1);ctx.fillRect(-w/2,-h/2,w,h);
+  ctx.globalAlpha=fade*0.86;ctx.drawImage(tintIn(gn,im),-w/2,-h/2,w,h);
   ctx.restore();ctx.globalAlpha=fade;ctx.globalCompositeOperation='source-over';}
 function drawIce(nx,ny){const bh=G.bh,n=drink.ice;if(!n)return;
   const Tx=-ny,Ty=nx,span=2*G.w(0.5)*bh,side=n===1?span*0.6:span*0.62,low=lowest(nx,ny);
