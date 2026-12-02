@@ -41,7 +41,7 @@ Every push to `main` redeploys the preview through GitHub Pages.
 
 ## Native app (Capacitor)
 
-- App ID `com.samyang.clink`, display name "Clink". Config in `capacitor.config.json`; `webDir` is `web`.
+- App ID `app.trackerinsights.clink`, display name "Clink". Config in `capacitor.config.json`; `webDir` is `web`.
 - Plugins: RevenueCat (`@revenuecat/purchases-capacitor`) and keep-awake. The page reaches them through `window.Capacitor`, so there is no bundler.
 - RevenueCat public SDK keys go in `RC_KEYS` near the top of the script in `web/index.html`.
 - iOS: portrait only, iPhone only, motion permission text in `Info.plist`, and the clink plays even with the silent switch on (`AppDelegate.swift`). Uses Swift Package Manager, no CocoaPods.

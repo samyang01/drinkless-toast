@@ -1,4 +1,4 @@
-package com.samyang.clink;
+package app.trackerinsights.clink;
 
 import com.getcapacitor.BridgeActivity;
 
