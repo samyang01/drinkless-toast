@@ -232,11 +232,11 @@ addEventListener('keydown',e=>{if(e.key==='Escape')closeMenu();});
 nameEl.textContent=drink.name;
 
 // ---- simulation
-let phi=0,phiV=0,rot=0,d=0,hd=0,sL=-1,sR=1,last=performance.now(),time=0,uprightT=0;
+let act=0,phi=0,phiV=0,rot=0,d=0,hd=0,sL=-1,sR=1,last=performance.now(),time=0,uprightT=0;
 function surfH(s){if(s<sL||s>sR)return 0;const f=(s-sL)/(sR-sL)*(N-1),i=Math.min(N-2,Math.floor(f)),k=f-i;
   const w=G.bh*0.022,men=G.bh*0.006*(Math.exp(-(s-sL)/w)+Math.exp(-(sR-s)/w));
   // a slow, gentle swell so the surface is never ruler straight; a little stronger when tipped
-  const u=(s-sL)/(sR-sL),tw=Math.min(1,Math.abs(Math.sin(phi))*1.6),A=G.bh*0.0055*(0.4+1.6*tw)*(0.35+0.65*Math.sin(Math.PI*u));
+  const u=(s-sL)/(sR-sL),A=G.bh*0.0055*((drink.bub?0.4:0)+1.6*act)*(0.35+0.65*Math.sin(Math.PI*u));
   const sw=A*(Math.sin(u*8.2+time*1.5)+0.55*Math.sin(u*15.1-time*2.1+1.3));
   return h[i]*(1-k)+h[i+1]*k+men+sw;}
 function toGlass(e){const r=cv.getBoundingClientRect();let x=(e.clientX-r.left)*dpr-G.ox,y=(e.clientY-r.top)*dpr-G.oy;const c=Math.cos(-rot),s0=Math.sin(-rot);return [x*c-y*s0,x*s0+y*c];}
@@ -262,8 +262,11 @@ function step(dt){
   phiV+=acc*dt;phi+=phiV*dt;phi=Math.atan2(Math.sin(phi),Math.cos(phi));
   const bh=G.bh;
   // waves: driven by how hard the glass is turning or shaken, plus a gentle shimmer
-  for(let i=0;i<N;i++){const x=(i/(N-1))*2-1;hv[i]+=acc*(x+0.35*Math.sin(x*4.7))*bh*0.005*dt;}
-  for(let i=0;i<2;i++)hv[(Math.random()*N)|0]+=(Math.random()-0.5)*bh*(drink.fizz?0.009:0.004);
+  // still drinks settle flat: ignore tiny sensor jitter, and only bubbly drinks keep a shimmer
+  const fz=drink.bub>0,ae=fz?acc:Math.sign(acc)*Math.max(0,Math.abs(acc)-0.8);
+  const tgt=Math.min(1,Math.abs(ae)*0.12+Math.max(0,Math.abs(phiV)-0.03)*1.5);act+=(tgt-act)*Math.min(1,dt*(tgt>act?5:1.2));
+  for(let i=0;i<N;i++){const x=(i/(N-1))*2-1;hv[i]+=ae*(x+0.35*Math.sin(x*4.7))*bh*0.005*dt;}
+  if(fz)for(let i=0;i<2;i++)hv[(Math.random()*N)|0]+=(Math.random()-0.5)*bh*(drink.fizz?0.009:0.004);
   for(let sub=0;sub<3;sub++){const sd=dt/3;
     for(let i=0;i<N;i++){const l=h[i>0?i-1:i],r=h[i<N-1?i+1:i];hv[i]+=(900*(l+r-2*h[i])-5*h[i]-1.8*hv[i])*sd;}
     let m=0;for(let i=0;i<N;i++){h[i]+=hv[i]*sd;m+=h[i];}m/=N;
