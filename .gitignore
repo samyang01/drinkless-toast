@@ -1,2 +1,8 @@
 node_modules/
 .DS_Store
+# signing keys and release builds never go in this public repo
+*.jks
+*.keystore
+android/app/release/
+*.aab
+*.apk
