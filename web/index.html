@@ -117,7 +117,7 @@ const DR=[
 const rgba=(c,a)=>`rgba(${c[0]},${c[1]},${c[2]},${a==null?c[3]:a})`;
 let drink=DR[0];
 // ---- Open bar: champagne is free, a one-time purchase unlocks the rest (RevenueCat in the app, a test switch on the web)
-const RC_KEYS={ios:'',android:''}; // RevenueCat public SDK keys (safe to ship in the app)
+const RC_KEYS={ios:'',android:'goog_kIkvKjlPesEDhaIUNLBBDgYqRLG'}; // RevenueCat public SDK keys (safe to ship in the app)
 const FREE=new Set(['champagne']);
 let openBar=false,rcPkg=null;try{openBar=localStorage.getItem('clink-openbar')==='1';}catch(_){}
 const isLocked=id=>!openBar&&!FREE.has(id);
@@ -253,7 +253,7 @@ const Purch=()=>nativePlugin('Purchases');
 try{const KA=nativePlugin('KeepAwake');if(KA)KA.keepAwake();}catch(_){} // keep the screen on through the speeches
 const obMsg=s=>{document.getElementById('obmsg').textContent=s||'';};
 function setOpenBar(v){openBar=!!v;try{localStorage.setItem('clink-openbar',openBar?'1':'0');}catch(_){}renderMenu();}
-const hasOB=ci=>!!(ci&&ci.entitlements&&ci.entitlements.active&&ci.entitlements.active.open_bar);
+const hasOB=ci=>{const a=ci&&ci.entitlements&&ci.entitlements.active;return !!(a&&(a.open_bar||a.clink_open_bar));};
 async function storeInit(){const P=Purch();if(!P)return;const key=RC_KEYS[window.Capacitor.getPlatform()];if(!key)return;
   try{await P.configure({apiKey:key});const ci=await P.getCustomerInfo();setOpenBar(hasOB(ci.customerInfo));
     const o=await P.getOfferings();rcPkg=o&&o.current&&o.current.availablePackages&&o.current.availablePackages[0]||null;
