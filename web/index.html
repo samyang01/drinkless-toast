@@ -92,9 +92,9 @@ const DR=[
   {id:'amber',cat:'Beer',name:'Amber ale',note:'Toasty and copper',glass:'nonic',fill:.18,col:[[214,130,50,.92],[180,90,25,.95],[128,54,15,.97]],bub:45,head:.06,hc:[252,240,214]},
   {id:'stout',cat:'Beer',name:'Stout',note:'Dark and creamy',glass:'tulip',fill:.16,col:[[64,32,18,.97],[32,15,8,.99],[16,8,5,1]],bub:0,glow:.06,head:.075,hc:[234,210,170]},
   {id:'martini',cat:'Cocktails',name:'Martini',note:'Crystal clear, with olives',glass:'martini',fill:.16,col:[[236,240,222,.3],[226,232,210,.34],[210,220,195,.4]],bub:0,garnish:'olive'},
-  {id:'cosmo',cat:'Cocktails',name:'Cosmopolitan',note:'Cranberry pink, in a coupe',glass:'coupe',fill:.22,col:[[240,110,140,.86],[214,60,100,.9],[168,30,70,.93]],bub:0,garnish:'lime'},
+  {id:'cosmo',cat:'Cocktails',name:'Cosmopolitan',note:'Cranberry pink, in a coupe',glass:'coupe',fill:.22,col:[[240,110,140,.86],[214,60,100,.9],[168,30,70,.93]],bub:0,garnish:'lemon'},
   {id:'oldfashioned',cat:'Cocktails',name:'Old fashioned',note:'Amber, over one big cube',glass:'rocks',fill:.32,col:[[168,86,30,.92],[118,52,16,.96],[72,28,8,.98]],bub:0,glow:.08,ice:1,garnish:'orange'},
-  {id:'highball',cat:'Cocktails',name:'Highball',note:'Sparkling, with ice and lemon',glass:'highball',fill:.14,col:[[248,244,215,.36],[240,236,200,.42],[225,222,185,.48]],bub:60,fizz:1,ice:3,garnish:'lemon'}
+  {id:'highball',cat:'Cocktails',name:'Highball',note:'Sparkling, with ice and lime',glass:'highball',fill:.14,col:[[248,244,215,.36],[240,236,200,.42],[225,222,185,.48]],bub:60,fizz:1,ice:3,inside:'lime'}
 ];
 const rgba=(c,a)=>`rgba(${c[0]},${c[1]},${c[2]},${a==null?c[3]:a})`;
 let drink=DR[0];
@@ -303,6 +303,14 @@ function shadow(y,r){ctx.save();ctx.translate(0,y);ctx.scale(1,0.12);
   ctx.fillStyle=sh;ctx.beginPath();ctx.arc(0,0,r,0,7);ctx.fill();ctx.restore();}
 function roundRect(x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();}
 
+// a garnish dropped into the drink: rides just under the surface, nudged by the ice
+function floatIn(nx,ny){const gn=drink.inside;if(!gn||!ok(gn)||G.vol<=1)return;const im=PH[gn],bh=G.bh,Tx=-ny,Ty=nx;
+  const h=bh*0.17,w=h*im.width/im.height,[ca,cb]=chord(nx,ny,d-h*0.5);let off=ca+(cb-ca)*0.72+Math.sin(time*0.6)*bh*0.006;
+  off=Math.max(ca+w*0.5,Math.min(cb-w*0.5,off));const hh=d+surfH(off)-h*0.55;
+  ctx.save();ctx.translate(Tx*off+nx*hh,Ty*off+ny*hh);ctx.rotate(phi+0.9+Math.sin(time*0.8)*0.05);
+  ctx.globalAlpha=fade*0.86;ctx.drawImage(im,-w/2,-h/2,w,h);
+  ctx.globalCompositeOperation='soft-light';ctx.globalAlpha=fade*0.5;ctx.fillStyle=rgba(drink.col[1],1);ctx.fillRect(-w/2,-h/2,w,h);
+  ctx.restore();ctx.globalAlpha=fade;ctx.globalCompositeOperation='source-over';}
 function drawIce(nx,ny){const bh=G.bh,n=drink.ice;if(!n)return;
   const Tx=-ny,Ty=nx,span=2*G.w(0.5)*bh,side=n===1?span*0.6:span*0.62,low=lowest(nx,ny);
   // where each cube would rest on the bottom: fill rows from the low side up
@@ -356,7 +364,7 @@ function drawGarnish(){const bh=G.bh,rw=G.rim,y0=-bh*0.5,gn=drink.garnish;if(!gn
   else{const C={lime:['#7fae3a','#3f6b18','#b9d86a','#e2efb4',0.3,0.8,'#97bf4c'],lemon:['#f2d23e','#c99a16','#f3dc6a','#fbf0bd',0.42,0.74,'#e9c84a'],orange:['#f39a34','#c45716','#f6a440','#fdd59a',0.46,0.7,'#ea8424']}[gn];
     if(ok(gn)){const im=PH[gn];ctx.save();
       if(gn==='orange'){const w=rw*1.05,h=w*im.height/im.width;ctx.translate(rw*0.66,y0+h*0.4);ctx.rotate(0.5);ctx.drawImage(im,-w/2,-h,w,h);}
-      else if(gn==='lemon'){const w=rw*0.82,h=w*im.height/im.width;ctx.translate(rw*0.8,y0-h*0.12);ctx.rotate(0.12);ctx.drawImage(im,-w/2,-h/2,w,h);}
+      else if(gn==='lemon'){const w=Math.min(rw*0.82,Math.max(rw*0.4,bh*0.26)),h=w*im.height/im.width;ctx.translate(rw-w*0.2,y0-h*0.12);ctx.rotate(0.12);ctx.drawImage(im,-w/2,-h/2,w,h);}
       else{const h=rw*0.62,w=h*im.width/im.height;ctx.translate(rw*0.84,y0+h*0.3);ctx.rotate(gn==='lime'?0.5:0.35);ctx.drawImage(im,-w/2,-h*0.85,w,h);}
       ctx.restore();}
     else if(C){const r=rw*C[4];wheel(rw*C[5],y0-r*0.28,r,C,gn==='orange'?-0.12:0.15);}}
@@ -474,7 +482,7 @@ function draw(){
     for(const b of B){if(b.hide)continue;ctx.beginPath();ctx.arc(b.x,b.y,b.r,0,7);ctx.fillStyle='rgba(255,250,232,.14)';ctx.fill();ctx.strokeStyle='rgba(255,252,240,.55)';ctx.stroke();
       ctx.beginPath();ctx.arc(b.x-b.r*0.35,b.y-b.r*0.35,Math.max(0.5*dpr,b.r*0.3),0,7);ctx.fillStyle='rgba(255,255,255,.9)';ctx.fill();}
     ctx.restore();
-    drawIce(nx,ny);
+    drawIce(nx,ny);floatIn(nx,ny);
     if(hd>0.5){ // foam head on beer
       const top=surfacePath(nx,ny,bh,hd),bot=surfacePath(nx,ny,bh,0);
       ctx.beginPath();ctx.moveTo(top[0][0],top[0][1]);for(const p of top)ctx.lineTo(p[0],p[1]);for(let i=bot.length-1;i>=0;i--)ctx.lineTo(bot[i][0],bot[i][1]);ctx.closePath();
