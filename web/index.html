@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><meta name="theme-color" content="#0c0a09"></head><body><title>Drinkless Toast</title>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><meta name="theme-color" content="#0c0a09"></head><body><title>Clink: Virtual Toast</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&display=swap" rel="stylesheet">
@@ -35,6 +35,17 @@ button{font:inherit;color:inherit}
 .rd{font-size:15px;color:var(--soft);line-height:1.2}
 .row[aria-current=true] .rn::after{content:"  \2022";color:var(--gold);font-style:normal}
 .close{display:block;margin:16px auto 0}
+.ob{margin:2px 0 6px;padding:14px 12px 12px;border:1px solid var(--line);border-radius:4px;text-align:center;background:rgba(216,180,90,.06)}
+.ob b{display:block;font-size:24px;font-style:italic;font-weight:500}
+.ob p{margin:4px 0 12px;color:var(--soft);font-size:16px;line-height:1.25}
+.buy{font-size:19px;background:var(--gold);color:#1a130b;border:0;border-radius:999px;padding:9px 26px;min-height:44px;cursor:pointer}
+.buy:disabled{opacity:.6}
+.lnk{display:inline-block;margin-top:8px;background:none;border:0;color:var(--soft);font-size:15px;text-decoration:underline;cursor:pointer;min-height:36px}
+.ob .msg{margin-top:6px;font-size:15px;color:var(--gold);min-height:0}
+.row.lk .rn{opacity:.75}
+.tag{margin-left:auto;flex:none;font-size:13px;letter-spacing:.06em;color:var(--gold);border:1px solid rgba(216,180,90,.4);border-radius:999px;padding:2px 9px}
+.ob.flash{animation:fl .9s}
+@keyframes fl{0%,100%{background:rgba(216,180,90,.06)}40%{background:rgba(216,180,90,.22)}}
 </style>
 <canvas id="c" aria-label="A drink whose liquid moves as you tilt your phone"></canvas>
 <button id="go" hidden>Raise your glass</button>
@@ -47,6 +58,13 @@ button{font:inherit;color:inherit}
   <div class="card">
     <h2 id="mt">The bar</h2>
     <div class="sub">Choose your glass for the toast</div>
+    <div class="ob" id="ob" hidden>
+      <b>Open bar</b>
+      <p>Champagne is on the house. Open the bar once to toast with every drink: wines, beers and cocktails.</p>
+      <button class="buy" id="buy" type="button">Open the bar &middot; <span id="price">$0.99</span></button><br>
+      <button class="lnk" id="restore" type="button">Restore purchase</button>
+      <div class="msg" id="obmsg" role="status"></div>
+    </div>
     <div id="list"></div>
     <button class="pill close" id="close" type="button">Close</button>
   </div>
@@ -98,7 +116,12 @@ const DR=[
 ];
 const rgba=(c,a)=>`rgba(${c[0]},${c[1]},${c[2]},${a==null?c[3]:a})`;
 let drink=DR[0];
-try{const id=localStorage.getItem('drinkless-drink');const f=DR.find(x=>x.id===id);if(f)drink=f;}catch(_){}
+// ---- Open bar: champagne is free, a one-time purchase unlocks the rest (RevenueCat in the app, a test switch on the web)
+const RC_KEYS={ios:'',android:''}; // RevenueCat public SDK keys (safe to ship in the app)
+const FREE=new Set(['champagne']);
+let openBar=false,rcPkg=null;try{openBar=localStorage.getItem('clink-openbar')==='1';}catch(_){}
+const isLocked=id=>!openBar&&!FREE.has(id);
+try{const id=localStorage.getItem('drinkless-drink');const f=DR.find(x=>x.id===id);if(f&&!isLocked(f.id))drink=f;}catch(_){}
 
 let W=0,H=0,dpr=1,G=null,fade=1;
 const N=48,h=new Float32Array(N),hv=new Float32Array(N),B=[],beads=[],foam=[];
@@ -162,7 +185,7 @@ const TAP=3.2; // m/s² jump between readings that counts as a tap on the side
 // ---- clink: a struck-glass sound made on the fly, pitched to the glass
 const CL={flute:[2900,1.6],white:[2500,1.8],rose:[2400,1.7],red:[2100,1.9],pils:[1900,.7],weizen:[1800,.7],nonic:[1300,.4],tulip:[1350,.45],martini:[2700,1.3],coupe:[2300,1.4],rocks:[1500,.5],highball:[1700,.6]};
 let actx=null;
-function unlockAudio(){try{const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;if(!actx)actx=new AC();
+function unlockAudio(){try{if(navigator.audioSession)navigator.audioSession.type='playback';}catch(_){}try{const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;if(!actx)actx=new AC();
   if(actx.state==='suspended')actx.resume();
   const b=actx.createBuffer(1,1,22050),src=actx.createBufferSource();src.buffer=b;src.connect(actx.destination);src.start(0);}catch(_){}}
 function voice(t,f,dur,amp,out){const R=[1,2.32,4.25,6.63,9.38],A=[1,.55,.32,.18,.09];
@@ -218,12 +241,39 @@ const up=()=>{dragging=false;};cv.addEventListener('pointerup',up);cv.addEventLi
 
 // ---- the bar menu
 const cats=[...new Set(DR.map(x=>x.cat))];
+function renderMenu(){
 list.innerHTML=cats.map(c=>`<h3>${c}</h3>`+DR.filter(x=>x.cat===c).map(x=>
-  `<button class="row" type="button" data-id="${x.id}"><span class="sw" style="background:radial-gradient(circle at 35% 30%,${rgba(x.col[0],1)},${rgba(x.col[1],1)} 55%,${rgba(x.col[2],1)})"></span><span><div class="rn">${x.name}</div><div class="rd">${x.note}</div></span></button>`).join('')).join('');
-function openMenu(){for(const r of list.querySelectorAll('.row'))r.setAttribute('aria-current',r.dataset.id===drink.id);menu.hidden=false;
+  `<button class="row${isLocked(x.id)?' lk':''}" type="button" data-id="${x.id}"><span class="sw" style="background:radial-gradient(circle at 35% 30%,${rgba(x.col[0],1)},${rgba(x.col[1],1)} 55%,${rgba(x.col[2],1)})"></span><span><div class="rn">${x.name}</div><div class="rd">${x.note}</div></span>${isLocked(x.id)?'<span class="tag">Open bar</span>':''}</button>`).join('')).join('');
+  document.getElementById('ob').hidden=openBar;
+  for(const r of list.querySelectorAll('.row'))r.setAttribute('aria-current',r.dataset.id===drink.id);}
+renderMenu();
+// native plugins in the app (Capacitor injects window.Capacitor); null on the web
+const nativePlugin=n=>{const C=window.Capacitor;if(!C||!C.isNativePlatform||!C.isNativePlatform())return null;return C.Plugins&&C.Plugins[n]||(C.registerPlugin?C.registerPlugin(n):null);};
+const Purch=()=>nativePlugin('Purchases');
+try{const KA=nativePlugin('KeepAwake');if(KA)KA.keepAwake();}catch(_){} // keep the screen on through the speeches
+const obMsg=s=>{document.getElementById('obmsg').textContent=s||'';};
+function setOpenBar(v){openBar=!!v;try{localStorage.setItem('clink-openbar',openBar?'1':'0');}catch(_){}renderMenu();}
+const hasOB=ci=>!!(ci&&ci.entitlements&&ci.entitlements.active&&ci.entitlements.active.open_bar);
+async function storeInit(){const P=Purch();if(!P)return;const key=RC_KEYS[window.Capacitor.getPlatform()];if(!key)return;
+  try{await P.configure({apiKey:key});const ci=await P.getCustomerInfo();setOpenBar(hasOB(ci.customerInfo));
+    const o=await P.getOfferings();rcPkg=o&&o.current&&o.current.availablePackages&&o.current.availablePackages[0]||null;
+    if(rcPkg&&rcPkg.product&&rcPkg.product.priceString)document.getElementById('price').textContent=rcPkg.product.priceString;}catch(_){}}
+async function buyOpenBar(){const P=Purch(),b=document.getElementById('buy');obMsg('');
+  if(!P){setOpenBar(true);return;} // web preview: unlock for testing
+  if(!rcPkg){obMsg('The bar isn\u2019t ready yet. Please try again in a moment.');storeInit();return;}
+  b.disabled=true;try{const r=await P.purchasePackage({aPackage:rcPkg});setOpenBar(hasOB(r.customerInfo));}
+  catch(e){if(!(e&&(e.userCancelled||e.code==='1')))obMsg('The purchase didn\u2019t go through.');}finally{b.disabled=false;}}
+async function restoreOpenBar(){const P=Purch();obMsg('');if(!P){obMsg('Purchases are restored in the app.');return;}
+  try{const r=await P.restorePurchases();setOpenBar(hasOB(r.customerInfo));if(!hasOB(r.customerInfo))obMsg('No earlier purchase found.');}catch(_){obMsg('Couldn\u2019t reach the store.');}}
+document.getElementById('buy').addEventListener('click',buyOpenBar);
+document.getElementById('restore').addEventListener('click',restoreOpenBar);
+storeInit();
+function openMenu(){renderMenu();menu.hidden=false;
   const cur=list.querySelector('[aria-current=true]');if(cur)cur.focus({preventScroll:false});}
 function closeMenu(){menu.hidden=true;}
-function choose(id){const f=DR.find(x=>x.id===id);if(!f)return;drink=f;nameEl.textContent=f.name;
+function choose(id){const f=DR.find(x=>x.id===id);if(!f)return;
+  if(isLocked(id)){const ob=document.getElementById('ob');ob.classList.remove('flash');void ob.offsetWidth;ob.classList.add('flash');ob.scrollIntoView({block:'nearest',behavior:'smooth'});return;}
+  drink=f;nameEl.textContent=f.name;
   try{localStorage.setItem('drinkless-drink',id);}catch(_){}layout();phi=0;phiV=0;fade=0;closeMenu();}
 document.getElementById('change').addEventListener('click',openMenu);nameEl.addEventListener('click',openMenu);
 document.getElementById('close').addEventListener('click',closeMenu);

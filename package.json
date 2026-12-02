@@ -1,0 +1,23 @@
+{
+  "name": "clink-virtual-toast",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Clink: Virtual Toast. Raise a glass without the drink.",
+  "scripts": {
+    "sync": "cap sync",
+    "ios": "cap sync ios && cap open ios",
+    "android": "cap sync android && cap open android",
+    "assets": "capacitor-assets generate --iconBackgroundColor '#0c0a09' --splashBackgroundColor '#0c0a09' --iconBackgroundColorDark '#0c0a09' --splashBackgroundColorDark '#0c0a09'"
+  },
+  "devDependencies": {
+    "@capacitor/assets": "^3.0.5",
+    "@capacitor/cli": "^8.6.3"
+  },
+  "dependencies": {
+    "@capacitor-community/keep-awake": "^8.0.1",
+    "@capacitor/android": "^8.6.3",
+    "@capacitor/core": "^8.6.3",
+    "@capacitor/ios": "^8.6.3",
+    "@revenuecat/purchases-capacitor": "^14.2.0"
+  }
+}
