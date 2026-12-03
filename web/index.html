@@ -128,12 +128,15 @@ const N=48,h=new Float32Array(N),hv=new Float32Array(N),B=[],beads=[],foam=[];
 for(let i=0;i<18;i++)beads.push({f:Math.random(),r:0.4+Math.random()*0.8,o:1+Math.random()*2});
 for(let i=0;i<70;i++)foam.push({f:Math.random(),y:Math.random(),r:0.5+Math.random()*1.6});
 
+// iPhone notch / home bar: keep the glass clear of the status bar and the caption
+let _sp=null;function safeTop(){try{if(!_sp){_sp=document.createElement('div');_sp.style.cssText='position:fixed;top:0;left:0;width:0;height:env(safe-area-inset-top,0px);visibility:hidden;pointer-events:none';document.body.appendChild(_sp);}return _sp.getBoundingClientRect().height||0;}catch(_){return 0;}}
 function layout(){
   dpr=Math.min(window.devicePixelRatio||1,2.5);
   W=Math.round(cv.clientWidth*dpr);H=Math.round(cv.clientHeight*dpr);cv.width=W;cv.height=H;
   const g=GL[drink.glass],w=g.w,stem=g.stem||0,pad=g.pad||0,foot=g.foot||0;
   let maxw=0;for(let i=0;i<=60;i++)maxw=Math.max(maxw,w(i/60));
-  const top=go.hidden?Math.max(H*0.05,24*dpr):84*dpr,room=H-top-150*dpr,wall=0.012;
+  const cr=document.querySelector('.cap').getBoundingClientRect(),gr=go.hidden?null:go.getBoundingClientRect();
+  const top=gr?(gr.bottom+12)*dpr:Math.max(H*0.05,(safeTop()+24)*dpr),room=Math.min(H-150*dpr,(cr.top-10)*dpr)-top,wall=0.012;
   const bh=Math.max(60,Math.min(room/(1+stem+pad+0.05),W*0.86/(2*Math.max(maxw+wall,foot))));
   const half=[];for(let i=0;i<=140;i++){const t=i/140;half.push([w(t)*bh,(t-0.5)*bh]);}
   const poly=half.concat(half.slice(0,-1).reverse().map(([x,y])=>[-x,y]));
