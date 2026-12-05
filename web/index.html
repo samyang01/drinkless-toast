@@ -187,9 +187,9 @@ const TAP=3.2; // m/s² jump between readings that counts as a tap on the side
 
 // ---- clink: a struck-glass sound made on the fly, pitched to the glass
 const CL={flute:[2900,1.6],white:[2500,1.8],rose:[2400,1.7],red:[2100,1.9],pils:[1900,.7],weizen:[1800,.7],nonic:[1300,.4],tulip:[1350,.45],martini:[2700,1.3],coupe:[2300,1.4],rocks:[1500,.5],highball:[1700,.6]};
-let actx=null;
+let actx=null,pend=null; // pend: a clink waiting for iOS to let audio run again
 function unlockAudio(){try{if(navigator.audioSession)navigator.audioSession.type='playback';}catch(_){}try{const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;if(!actx)actx=new AC();
-  if(actx.state==='suspended')actx.resume();
+  if(actx.state!=='running'){const pr=actx.resume();if(pr&&pr.then)pr.then(()=>{if(pend&&performance.now()-pend.t<800&&actx.state==='running'){const k=pend.s;pend=null;ring(k);}},()=>{});}
   const b=actx.createBuffer(1,1,22050),src=actx.createBufferSource();src.buffer=b;src.connect(actx.destination);src.start(0);}catch(_){}}
 function voice(t,f,dur,amp,out){const R=[1,2.32,4.25,6.63,9.38],A=[1,.55,.32,.18,.09];
   R.forEach((r,i)=>{const o=actx.createOscillator(),g=actx.createGain();o.type='sine';o.frequency.value=f*r*(1+(Math.random()-.5)*0.008);
@@ -200,7 +200,7 @@ function clink(strength){
   try{if(navigator.vibrate)navigator.vibrate(12);}catch(_){}
   if(!actx)return;
   // iOS suspends or "interrupts" audio after a call, Control Center, a purchase sheet or backgrounding: wake it, then play
-  if(actx.state!=='running'){try{actx.resume().then(()=>{if(actx.state==='running')ring(strength);},()=>{});}catch(_){}return;}
+  if(actx.state!=='running'){pend={s:strength,t:performance.now()};try{actx.resume().then(()=>{if(pend&&actx.state==='running'){pend=null;ring(strength);}},()=>{});}catch(_){}return;}
   ring(strength);}
 function ring(strength){
   try{const t=actx.currentTime+0.01,c=CL[drink.glass]||[2200,1.2],out=actx.createGain();
@@ -237,7 +237,7 @@ if(typeof DeviceOrientationEvent!=='undefined'&&typeof DeviceOrientationEvent.re
     unlockAudio();
     const ps=[DeviceOrientationEvent.requestPermission()];
     if(typeof DeviceMotionEvent!=='undefined'&&typeof DeviceMotionEvent.requestPermission==='function')ps.push(DeviceMotionEvent.requestPermission());
-    Promise.allSettled(ps).then(r=>{if(r.some(x=>x.value==='granted'))listen();go.hidden=true;layout();setTimeout(checkSensor,900);});
+    Promise.allSettled(ps).then(r=>{unlockAudio(); /* the permission alert interrupts audio */ if(r.some(x=>x.value==='granted'))listen();go.hidden=true;layout();setTimeout(checkSensor,900);});
   });
 }else{listen();setTimeout(checkSensor,900);}
 
