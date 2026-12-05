@@ -187,10 +187,22 @@ const TAP=3.2; // m/s² jump between readings that counts as a tap on the side
 
 // ---- clink: a struck-glass sound made on the fly, pitched to the glass
 const CL={flute:[2900,1.6],white:[2500,1.8],rose:[2400,1.7],red:[2100,1.9],pils:[1900,.7],weizen:[1800,.7],nonic:[1300,.4],tulip:[1350,.45],martini:[2700,1.3],coupe:[2300,1.4],rocks:[1500,.5],highball:[1700,.6]};
-let actx=null,pend=null; // pend: a clink waiting for iOS to let audio run again
-function unlockAudio(){try{if(navigator.audioSession)navigator.audioSession.type='playback';}catch(_){}try{const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;if(!actx)actx=new AC();
-  if(actx.state!=='running'){const pr=actx.resume();if(pr&&pr.then)pr.then(()=>{if(pend&&performance.now()-pend.t<800&&actx.state==='running'){const k=pend.s;pend=null;ring(k);}},()=>{});}
-  const b=actx.createBuffer(1,1,22050),src=actx.createBufferSource();src.buffer=b;src.connect(actx.destination);src.start(0);}catch(_){}}
+let actx=null,pend=null,frozen=false,lastCT=-1; // pend: a clink waiting for iOS to let audio run again
+const AC=window.AudioContext||window.webkitAudioContext;
+// iOS can leave Web Audio suspended, "interrupted", or reporting "running" with a stopped clock after
+// Control Center, alerts, purchase sheets or calls. Watch the clock; replace a stuck context with a fresh one.
+function newCtx(){try{if(actx&&actx.state!=='closed'&&actx.close){const q=actx.close();if(q&&q.catch)q.catch(()=>{});}}catch(_){}actx=null;frozen=false;lastCT=-1;if(AC){try{actx=new AC();}catch(_){actx=null;}}}
+setInterval(()=>{if(actx&&actx.state==='running'){const c=actx.currentTime;frozen=(c===lastCT);lastCT=c;}else lastCT=-1;},400);
+function prime(){try{const b=actx.createBuffer(1,1,22050),src=actx.createBufferSource();src.buffer=b;src.connect(actx.destination);src.start(0);}catch(_){}}
+function wake(cb){try{if(navigator.audioSession)navigator.audioSession.type='playback';}catch(_){}
+  if(!AC)return;if(!actx||actx.state==='closed'||frozen)newCtx();if(!actx)return;
+  let done=false;const go=()=>{if(!done&&actx&&actx.state==='running'&&!frozen){done=true;if(cb)cb();}};
+  if(actx.state==='running'){prime();go();return;}
+  try{const pr=actx.resume();if(pr&&pr.then)pr.then(go,()=>{});}catch(_){}prime();
+  setTimeout(()=>{if(done)return;newCtx();if(!actx)return; // resume hung: start over
+    try{const pr=actx.resume();if(pr&&pr.then)pr.then(go,()=>{});}catch(_){}prime();setTimeout(go,60);},220);}
+function playPend(){if(pend&&performance.now()-pend.t<900){const k=pend.s;pend=null;ring(k);}else pend=null;}
+function unlockAudio(){wake(playPend);}
 function voice(t,f,dur,amp,out){const R=[1,2.32,4.25,6.63,9.38],A=[1,.55,.32,.18,.09];
   R.forEach((r,i)=>{const o=actx.createOscillator(),g=actx.createGain();o.type='sine';o.frequency.value=f*r*(1+(Math.random()-.5)*0.008);
     g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(A[i]*amp,t+0.003);g.gain.exponentialRampToValueAtTime(0.0001,t+dur/(1+i*0.7));
@@ -198,10 +210,7 @@ function voice(t,f,dur,amp,out){const R=[1,2.32,4.25,6.63,9.38],A=[1,.55,.32,.18
 function clink(strength){
   if(G){for(let i=0;i<N;i++)hv[i]+=(Math.random()-0.5)*G.bh*0.25*strength;}
   try{if(navigator.vibrate)navigator.vibrate(12);}catch(_){}
-  if(!actx)return;
-  // iOS suspends or "interrupts" audio after a call, Control Center, a purchase sheet or backgrounding: wake it, then play
-  if(actx.state!=='running'){pend={s:strength,t:performance.now()};try{actx.resume().then(()=>{if(pend&&actx.state==='running'){pend=null;ring(strength);}},()=>{});}catch(_){}return;}
-  ring(strength);}
+  if(!AC)return;pend={s:strength,t:performance.now()};wake(playPend);}
 function ring(strength){
   try{const t=actx.currentTime+0.01,c=CL[drink.glass]||[2200,1.2],out=actx.createGain();
     out.gain.value=0.16*Math.min(1.6,0.7+strength*0.3);out.connect(actx.destination);
@@ -244,7 +253,7 @@ if(typeof DeviceOrientationEvent!=='undefined'&&typeof DeviceOrientationEvent.re
 cv.addEventListener('pointerdown',e=>{unlockAudio();touched=true;dragging=true;startX=e.clientX;startAng=mAng;try{cv.setPointerCapture(e.pointerId);}catch(_){}if(!splash(e)&&onGlass(e))clink(1);});
 document.getElementById('change').addEventListener('pointerdown',unlockAudio);
 ['touchend','click'].forEach(ev=>document.addEventListener(ev,unlockAudio,{capture:true,passive:true}));
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&actx&&actx.state!=='running'){try{actx.resume();}catch(_){}}});
+const reWake=()=>{if(actx&&(actx.state!=='running'||frozen))wake();};document.addEventListener('visibilitychange',()=>{if(!document.hidden)reWake();});addEventListener('focus',reWake);addEventListener('pageshow',reWake);
 if(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform())unlockAudio(); // the app may play without a tap first
 cv.addEventListener('pointermove',e=>{if(dragging&&!sensor)mAng=Math.max(-2,Math.min(2,startAng+(e.clientX-startX)/cv.clientWidth*4));});
 const up=()=>{dragging=false;};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
