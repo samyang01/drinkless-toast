@@ -198,7 +198,11 @@ function voice(t,f,dur,amp,out){const R=[1,2.32,4.25,6.63,9.38],A=[1,.55,.32,.18
 function clink(strength){
   if(G){for(let i=0;i<N;i++)hv[i]+=(Math.random()-0.5)*G.bh*0.25*strength;}
   try{if(navigator.vibrate)navigator.vibrate(12);}catch(_){}
-  if(!actx||actx.state!=='running')return;
+  if(!actx)return;
+  // iOS suspends or "interrupts" audio after a call, Control Center, a purchase sheet or backgrounding: wake it, then play
+  if(actx.state!=='running'){try{actx.resume().then(()=>{if(actx.state==='running')ring(strength);},()=>{});}catch(_){}return;}
+  ring(strength);}
+function ring(strength){
   try{const t=actx.currentTime+0.01,c=CL[drink.glass]||[2200,1.2],out=actx.createGain();
     out.gain.value=0.16*Math.min(1.6,0.7+strength*0.3);out.connect(actx.destination);
     voice(t,c[0],c[1],1,out);voice(t+0.012,c[0]*1.13,c[1]*0.8,0.55,out); // two glasses meeting
@@ -239,6 +243,9 @@ if(typeof DeviceOrientationEvent!=='undefined'&&typeof DeviceOrientationEvent.re
 
 cv.addEventListener('pointerdown',e=>{unlockAudio();touched=true;dragging=true;startX=e.clientX;startAng=mAng;try{cv.setPointerCapture(e.pointerId);}catch(_){}if(!splash(e)&&onGlass(e))clink(1);});
 document.getElementById('change').addEventListener('pointerdown',unlockAudio);
+['touchend','click'].forEach(ev=>document.addEventListener(ev,unlockAudio,{capture:true,passive:true}));
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&actx&&actx.state!=='running'){try{actx.resume();}catch(_){}}});
+if(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform())unlockAudio(); // the app may play without a tap first
 cv.addEventListener('pointermove',e=>{if(dragging&&!sensor)mAng=Math.max(-2,Math.min(2,startAng+(e.clientX-startX)/cv.clientWidth*4));});
 const up=()=>{dragging=false;};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
 
