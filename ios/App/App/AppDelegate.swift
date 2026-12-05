@@ -10,6 +10,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
         // Play the clink even when the ring/silent switch is on, mixing politely with other audio
         try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .default, options: [.mixWithOthers])
+        try? AVAudioSession.sharedInstance().setActive(true)
         return true
     }
 
@@ -28,7 +29,12 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     }
 
     func applicationDidBecomeActive(_ application: UIApplication) {
-        // Restart any tasks that were paused (or not yet started) while the application was inactive. If the application was previously in the background, optionally refresh the user interface.
+        // Control Center, alerts and calls deactivate audio; turn it back on so the clink plays again,
+        // and tell the page so it can restart its sound engine.
+        try? AVAudioSession.sharedInstance().setActive(true)
+        if let vc = window?.rootViewController as? CAPBridgeViewController {
+            vc.bridge?.webView?.evaluateJavaScript("window.dispatchEvent(new Event('focus'))", completionHandler: nil)
+        }
     }
 
     func applicationWillTerminate(_ application: UIApplication) {
